@@ -9,3 +9,6 @@ next-env.d.ts
 
 # Supabase CLI
 supabase/.temp/
+
+.vercel
+.env*
