@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Plus, Pencil } from "lucide-react";
 import { requireUser } from "@/lib/supabase/server";
 import { ImportCsv } from "@/components/import-csv";
 
@@ -36,17 +36,18 @@ export default async function Funcionarios({ searchParams }: { searchParams: Pro
 
       <div className="card overflow-x-auto p-0">
         <table className="w-full text-sm">
-          <thead className="border-b border-slate-200 text-left text-xs uppercase tracking-wider text-slate-500 dark:border-slate-800"><tr>{["Nome", "Matrícula", "Cargo", "Departamento", "Gestor", "Situação"].map((h) => <th key={h} className="px-4 py-3 font-medium">{h}</th>)}</tr></thead>
+          <thead className="border-b border-slate-200 text-left text-xs uppercase tracking-wider text-slate-500 dark:border-slate-800"><tr>{["Nome", "Matrícula", "Cargo", "Departamento", "Gestor", "Situação", ""].map((h) => <th key={h} className="px-4 py-3 font-medium">{h}</th>)}</tr></thead>
           <tbody>
-            {!data?.length && <tr><td colSpan={6} className="px-4 py-10 text-center text-slate-500">Nenhum funcionário encontrado.</td></tr>}
+            {!data?.length && <tr><td colSpan={7} className="px-4 py-10 text-center text-slate-500">Nenhum funcionário encontrado.</td></tr>}
             {data?.map((e) => (
-              <tr key={e.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50">
-                <td className="px-4 py-3"><Link href={`/admin/funcionarios/${e.id}`} className="font-medium hover:text-brand">{e.full_name}</Link></td>
+              <tr key={e.id} className="relative cursor-pointer border-b border-slate-100 last:border-0 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50">
+                <td className="px-4 py-3"><Link href={`/admin/funcionarios/${e.id}`} className="font-medium after:absolute after:inset-0 hover:text-brand">{e.full_name}</Link></td>
                 <td className="px-4 py-3 tabular-nums">{e.registration}</td>
                 <td className="px-4 py-3">{e.job_title ?? "—"}</td>
                 <td className="px-4 py-3">{(e.departments as unknown as { name: string } | null)?.name ?? "—"}</td>
                 <td className="px-4 py-3">{(e.manager as unknown as { full_name: string } | null)?.full_name ?? "—"}</td>
                 <td className="px-4 py-3"><span className={`text-xs font-medium ${e.active ? "text-ok" : "text-slate-400"}`}>● {e.active ? "Ativo" : "Inativo"}</span></td>
+                <td className="px-4 py-3 text-right"><span className="inline-flex items-center gap-1 text-xs font-medium text-brand"><Pencil size={13} />Editar</span></td>
               </tr>
             ))}
           </tbody>

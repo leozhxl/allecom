@@ -25,7 +25,7 @@ export function EmployeeForm({ e, departments, units, schedules, managers }: { e
         {f("job_title", "Cargo *", { required: true, placeholder: "Ex.: Auxiliar de expedição" })}
         {f("phone", "Celular (WhatsApp)", { type: "tel", inputMode: "tel", placeholder: "(41) 99999-9999" })}
       </div>
-      <details className="rounded-md border border-slate-200 p-4 dark:border-slate-700">
+      <details open={!!e?.id} className="rounded-md border border-slate-200 p-4 dark:border-slate-700">
         <summary className="cursor-pointer text-sm font-semibold">Mais opções (opcional)</summary>
         <p className="mt-2 text-xs text-slate-500">Se não preencher: matrícula = CPF (ou número sequencial), admissão = hoje, jornada = 44h da empresa.</p>
       <fieldset className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -42,7 +42,7 @@ export function EmployeeForm({ e, departments, units, schedules, managers }: { e
       </fieldset>
       </details>
       {state?.error && <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-bad dark:bg-red-950/40">{state.error}</p>}
-      <button className="btn" disabled={pending}>{pending ? "Salvando…" : "Salvar"}</button>
+      <button className="btn" disabled={pending}>{pending ? "Salvando…" : e?.id ? "Salvar alterações" : "Salvar"}</button>
     </form>
   );
 }

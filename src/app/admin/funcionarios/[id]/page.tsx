@@ -10,8 +10,9 @@ import { AccessInvite } from "@/components/access-invite";
 export const dynamic = "force-dynamic";
 const LABEL: Record<string, string> = { entrada: "Entrada", inicio_intervalo: "Início intervalo", fim_intervalo: "Fim intervalo", saida: "Saída", extra: "Adicional" };
 
-export default async function Perfil({ params }: { params: Promise<{ id: string }> }) {
+export default async function Perfil({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ salvo?: string }> }) {
   const { id } = await params;
+  const { salvo } = await searchParams;
   const { sb, profile } = (await requireUser())!;
   const isAdmin = ["superadmin", "rh"].includes(profile.role);
 
@@ -45,6 +46,9 @@ export default async function Perfil({ params }: { params: Promise<{ id: string 
         )}
       </header>
 
+      {isAdmin && opts && <section id="editar" className="space-y-3"><h2 className="text-sm font-semibold">Editar dados</h2>{salvo && <p role="status" className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-ok dark:bg-emerald-950/30">Alterações salvas.</p>}<EmployeeForm e={e} {...opts} canGrantAdmin={profile.role === "superadmin"} /></section>}
+      {isAdmin && <AccessInvite id={e.id} phone={e.phone} role={acc?.role ?? null} canGrantAdmin={profile.role === "superadmin"} />}
+
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[["Situação", e.active ? "Ativo" : "Inativo"], ["Banco de horas", fmtMin(balance)], ["Jornada", rel(e.work_schedules)], ["Admissão", new Date(e.admission_date + "T12:00").toLocaleDateString("pt-BR")]].map(([k, v]) => (
           <div key={k} className="card"><p className="muted text-xs">{k}</p><p className={`mt-1 text-lg font-semibold tabular-nums ${k === "Banco de horas" ? (balance < 0 ? "text-bad" : "text-ok") : ""}`}>{v}</p></div>
@@ -73,8 +77,6 @@ export default async function Perfil({ params }: { params: Promise<{ id: string 
 
       {isAdmin && opts && (
         <>
-          <AccessInvite id={e.id} phone={e.phone} role={acc?.role ?? null} canGrantAdmin={profile.role === "superadmin"} />
-          <section className="space-y-3"><h2 className="text-sm font-semibold">Dados cadastrais</h2><EmployeeForm e={e} {...opts} canGrantAdmin={profile.role === "superadmin"} /></section>
           <section className="card">
             <h2 className="mb-3 text-sm font-semibold">Histórico de alterações</h2>
             {!hist.data?.length ? <p className="muted">Sem alterações registradas.</p> : (

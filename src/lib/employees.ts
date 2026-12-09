@@ -57,7 +57,7 @@ async function saveEmployeeInner(form: FormData) {
     if (e) return { error: "Dados salvos, mas o PIN não foi definido." };
   }
   revalidatePath("/admin/funcionarios");
-  redirect(`/admin/funcionarios/${data.id}`);
+  redirect(`/admin/funcionarios/${data.id}${id ? "?salvo=1" : ""}`);
 }
 
 export async function toggleActive(form: FormData) {
