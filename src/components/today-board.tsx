@@ -40,23 +40,23 @@ export function TodayBoard({ employees, initial }: { employees: Emp[]; initial: 
   const count = (s: keyof typeof ST) => rows.filter((r) => r.status === s).length;
   return (
     <section className="card p-0">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4 dark:border-slate-800">
-        <h2 className="flex items-center gap-2 text-sm font-semibold"><span className="size-2 animate-pulse rounded-full bg-emerald-500" />Ponto de hoje · ao vivo</h2>
-        <div className="flex flex-wrap gap-2 text-xs">{(Object.keys(ST) as (keyof typeof ST)[]).map((s) => <span key={s} className={`rounded-full px-2.5 py-1 font-medium ${ST[s].cls}`}>{ST[s].label}: {count(s)}</span>)}</div>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-6 py-5 dark:border-slate-800">
+        <h2 className="flex items-center gap-3 text-xl font-semibold"><span className="size-3 animate-pulse rounded-full bg-emerald-500" />Ponto de hoje · ao vivo</h2>
+        <div className="flex flex-wrap gap-2 text-sm">{(Object.keys(ST) as (keyof typeof ST)[]).map((s) => <span key={s} className={`rounded-full px-3.5 py-1.5 font-semibold ${ST[s].cls}`}>{ST[s].label}: {count(s)}</span>)}</div>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="text-left text-[11px] uppercase tracking-wider text-slate-500"><tr>
-            <th className="px-5 py-3 font-medium">Funcionário</th><th className="px-3 py-3 font-medium">Situação</th>
-            {COLS.map(([k, l]) => <th key={k} className="px-3 py-3 text-center font-medium">{l}</th>)}
-            <th className="px-5 py-3 text-right font-medium">Trabalhado</th>
+        <table className="w-full text-base">
+          <thead className="bg-slate-50 text-left text-xs uppercase tracking-wider text-slate-500 dark:bg-slate-900/60"><tr>
+            <th className="px-6 py-4 font-semibold">Funcionário</th><th className="px-4 py-4 font-semibold">Situação</th>
+            {COLS.map(([k, l]) => <th key={k} className="px-4 py-4 text-center font-semibold">{l}</th>)}
+            <th className="px-6 py-4 text-right font-semibold">Trabalhado</th>
           </tr></thead>
           <tbody>{rows.map((r) => (
-            <tr key={r.id} className={`border-t border-slate-100 dark:border-slate-800 ${r.status === "ausente" ? "opacity-60" : ""}`}>
-              <td className="px-5 py-3"><p className="font-medium">{r.name}</p>{r.job && <p className="text-xs text-slate-500">{r.job}</p>}</td>
-              <td className="px-3 py-3"><span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${ST[r.status].cls}`}><span className={`size-1.5 rounded-full ${ST[r.status].dot}`} />{ST[r.status].label}</span></td>
-              {COLS.map(([k]) => <td key={k} className={`px-3 py-3 text-center tabular-nums ${r.at[k] ? "font-medium" : "text-slate-300 dark:text-slate-600"}`}>{r.at[k] ? hm(r.at[k]!) : "--:--"}</td>)}
-              <td className="px-5 py-3 text-right tabular-nums">{r.worked ? fmt(r.worked) : "—"}</td>
+            <tr key={r.id} className={`border-t border-slate-100 transition hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/40 ${r.status === "ausente" ? "opacity-60" : ""}`}>
+              <td className="px-6 py-5"><p className="text-lg font-semibold">{r.name}</p>{r.job && <p className="text-sm text-slate-500">{r.job}</p>}</td>
+              <td className="px-4 py-5"><span className={`inline-flex items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold ${ST[r.status].cls}`}><span className={`size-2 rounded-full ${ST[r.status].dot}`} />{ST[r.status].label}</span></td>
+              {COLS.map(([k]) => <td key={k} className={`px-4 py-5 text-center text-xl tabular-nums ${r.at[k] ? "font-semibold" : "text-slate-300 dark:text-slate-600"}`}>{r.at[k] ? hm(r.at[k]!) : "--:--"}</td>)}
+              <td className="px-6 py-5 text-right text-xl font-semibold tabular-nums">{r.worked ? fmt(r.worked) : "—"}</td>
             </tr>
           ))}</tbody>
         </table>
