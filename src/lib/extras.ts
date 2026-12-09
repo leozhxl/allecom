@@ -1,7 +1,9 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireUser } from "./supabase/server";
+import { readDeviceSession } from "./device-session";
 
 type State = { error?: string; ok?: string } | null;
 const time = z.string().regex(/^\d{2}:\d{2}$/, "Horário inválido.");
@@ -14,6 +16,19 @@ const schema = z.discriminatedUnion("kind", [
 export async function createExtra(_: State, form: FormData): Promise<State> {
   const ctx = await requireUser();
   if (!ctx) return { error: "Sessão expirada." };
+  const { data: emp } = await ctx.sb.from("employees").select("id").eq("user_id", ctx.profile.id).maybeSingle();
+  if (!emp) return { error: "Cadastro de funcionário não encontrado." };
+  return insertExtra(ctx.sb, ctx.profile.company_id, emp.id, form, "/extras");
+}
+
+/** Mesmo lançamento pelo app do celular (sessão do aparelho validada no servidor). */
+export async function createDeviceExtra(_: State, form: FormData): Promise<State> {
+  const ctx = await readDeviceSession();
+  if (!ctx) return { error: "Sessão do aparelho expirada. Entre novamente." };
+  return insertExtra(ctx.svc, ctx.employee.company_id, ctx.employee.id, form, "/app/extras");
+}
+
+async function insertExtra(sb: SupabaseClient, companyId: string, employeeId: string, form: FormData, path: string): Promise<State> {
   const p = schema.safeParse(Object.fromEntries(form));
   if (!p.success) return { error: p.error.issues[0]!.message };
   const d = p.data;
@@ -21,19 +36,15 @@ export async function createExtra(_: State, form: FormData): Promise<State> {
   if (d.work_date > today) return { error: "Não é possível lançar datas futuras." };
   if (d.kind === "hora_extra" && d.starts_at === d.ends_at) return { error: "Início e fim iguais." };
 
-  const [{ data: emp }, { data: cfg }] = await Promise.all([
-    ctx.sb.from("employees").select("id").eq("user_id", ctx.profile.id).maybeSingle(),
-    ctx.sb.from("company_settings").select("carreta_value").eq("company_id", ctx.profile.company_id).maybeSingle(),
-  ]);
-  if (!emp) return { error: "Cadastro de funcionário não encontrado." };
+  const { data: cfg } = await sb.from("company_settings").select("carreta_value").eq("company_id", companyId).maybeSingle();
   const row = {
-    company_id: ctx.profile.company_id, employee_id: emp.id, kind: d.kind, work_date: d.work_date, description: d.description,
+    company_id: companyId, employee_id: employeeId, kind: d.kind, work_date: d.work_date, description: d.description,
     starts_at: d.starts_at || null, ends_at: d.ends_at || null,
     ...(d.kind === "carreta" ? { quantity: d.quantity, reference: d.reference || null, unit_value: cfg?.carreta_value ?? 100 } : {}),
   };
-  const { error } = await ctx.sb.from("extra_entries").insert(row);
-  if (error) return { error: "Não foi possível enviar o lançamento." };
-  revalidatePath("/extras");
+  const { error } = await sb.from("extra_entries").insert(row);
+  if (error) { console.error("insertExtra:", error.message); return { error: "Não foi possível enviar o lançamento." }; }
+  revalidatePath(path);
   return { ok: "Lançamento enviado para aprovação." };
 }
 

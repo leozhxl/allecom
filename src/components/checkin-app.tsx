@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ChevronRight, Fingerprint, LogOut, MapPin, Radio, ReceiptText, Smartphone, WifiOff } from "lucide-react";
+import { Truck, AlertTriangle, ChevronRight, Fingerprint, LogOut, MapPin, Radio, ReceiptText, Smartphone, WifiOff } from "lucide-react";
 import { devicePunch, deviceSignOut } from "@/lib/checkin";
 import { computeDay, fmtMin, suggestNext } from "@/lib/engine/journey";
 import type { CheckinRecord } from "@/lib/checkin-data";
@@ -93,7 +93,8 @@ export function CheckinApp(p: Props) {
           <span className={`flex h-12 w-12 items-center justify-center rounded-full bg-ink text-cream ${pending ? "animate-pulse" : ""}`}><Fingerprint className="h-6 w-6" strokeWidth={1.4} /></span>
           <span aria-hidden className="brand-line absolute inset-x-0 bottom-0 h-[3px]" />
         </button>
-        <button onClick={() => setPicker((v) => !v)} className="mt-3 text-xs text-white/45 underline-offset-4 hover:underline" aria-expanded={picker}>Registrar outro tipo de marcação</button>
+        <a href="/app/extras" className="mt-3 flex h-14 items-center justify-between border border-white/15 px-5 text-sm text-cream hover:border-lime"><span className="flex items-center gap-3"><Truck className="h-4 w-4 text-lime" strokeWidth={1.5} />Lançar carreta ou hora extra</span><ChevronRight className="h-4 w-4 text-white/40" /></a>
+        <button onClick={() => setPicker((v) => !v)} className="mt-4 text-xs text-white/45 underline-offset-4 hover:underline" aria-expanded={picker}>Registrar outro tipo de marcação</button>
         {picker && (
           <div className="mt-3 grid grid-cols-2 gap-2">
             {Object.entries(LABEL).filter(([k]) => k !== suggested).map(([k, v]) => <button key={k} onClick={() => register(k)} disabled={pending} className="border border-white/15 px-3 py-3 text-left text-sm text-white/85 hover:border-teal">{v}</button>)}

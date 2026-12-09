@@ -57,7 +57,7 @@ export default function Ajuda() {
               <p>Se houver uma TV ou tablet com QR Code na entrada, aponte a câmera do celular para ele. O app abre já com a sua presença no local confirmada. Aí é só tocar em <em>Registrar ponto</em>.</p>
             </Step>
           </ol>
-          <div className="mt-6 border-l-2 border-teal bg-teal/10 px-4 py-3 text-sm text-white/70">Horário de trabalho: <strong className="text-cream">07:00 às 11:30</strong> e <strong className="text-cream">13:00 às 17:18</strong>. Descarga de carreta e hora extra: entre com e-mail e senha e lance em <em>Extras</em> (ou peça ao RH). O RH aprova.</div>
+          <div className="mt-6 border-l-2 border-teal bg-teal/10 px-4 py-3 text-sm text-white/70">Horário de trabalho: <strong className="text-cream">07:00 às 11:30</strong> e <strong className="text-cream">13:00 às 17:18</strong>. Descarga de carreta (R$ 100 por carreta) e hora extra: no app, toque em <em>Lançar carreta ou hora extra</em>, logo abaixo do botão de ponto. O gestor confere e aprova, e o valor aparece em <em>A receber</em>.</div>
         </section>
 
         <section id="rh" className="mt-24 scroll-mt-8">
@@ -92,6 +92,7 @@ export default function Ajuda() {
             <Q q="Estou sem internet."><p>O ponto só vale com a confirmação do servidor, por isso nada é gravado offline. Use o terminal da empresa com matrícula e PIN ou tente de novo quando a conexão voltar.</p></Q>
             <Q q="Troquei de celular ou perdi o meu."><p>Avise o RH. Ele desconecta o aparelho antigo e gera um QR de troca para o novo, em <em>Dispositivos autorizados</em>.</p></Q>
             <Q q="Apareceu “fora da área” ou “sinalizado para o RH”."><p>Seu ponto foi registrado normalmente. O aviso só indica algo para o RH conferir, como localização fora da empresa ou uma marcação fora da sequência.</p></Q>
+            <Q q="Onde lanço as carretas e as horas extras?"><p>No app, toque em <em>Lançar carreta ou hora extra</em>. Escolha o tipo, informe a data, os horários e uma descrição curta (ex.: placa ou fornecedor) e envie. Você acompanha ali mesmo se foi aprovado e quanto tem a receber no mês.</p></Q>
             <Q q="O que é o banco de horas?"><p>É o saldo entre o que você trabalhou e o previsto pela jornada. Positivo = horas a mais; negativo = horas a menos. Aparece no app, logo abaixo do botão.</p></Q>
             <Q q="Meus dados estão seguros?"><p>Seu CPF nunca aparece em QR Codes. A passkey usa a biometria do próprio celular e nenhum dado biométrico é enviado ao sistema. Cada acesso e vínculo de aparelho fica registrado para auditoria.</p></Q>
           </div>

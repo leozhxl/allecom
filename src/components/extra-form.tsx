@@ -1,10 +1,12 @@
 "use client";
 import { useActionState, useState } from "react";
 import { createExtra } from "@/lib/extras";
+
+type Act = (s: { error?: string; ok?: string } | null, f: FormData) => Promise<{ error?: string; ok?: string } | null>;
 import { brl } from "@/lib/engine/extras";
 
-export function ExtraForm({ carretaValue }: { carretaValue: number }) {
-  const [state, action, pending] = useActionState(createExtra, null);
+export function ExtraForm({ carretaValue, submit = createExtra }: { carretaValue: number; submit?: Act }) {
+  const [state, action, pending] = useActionState(submit, null);
   const [kind, setKind] = useState<"carreta" | "hora_extra">("carreta");
   const [qty, setQty] = useState(1);
   const today = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
