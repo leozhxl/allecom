@@ -107,7 +107,7 @@ export function PunchPanel({ name, serverNow, records, expectedMinutes }: { name
           )}
         </section>
       </div>
-      <p className="text-xs text-slate-500">O horário registrado é sempre o do servidor. Esqueceu de bater? Use <a href="/solicitacoes" className="text-brand underline">Solicitar ajuste</a>.</p>
+      <p className="text-xs text-slate-500">Bata só 4 vezes: entrada, saída para o almoço (11:30), volta (13:00) e saída. As pausas de 15 minutos da manhã e da tarde <b>não precisam ser registradas</b> e contam como hora trabalhada. O horário registrado é sempre o do servidor. Esqueceu de bater? Use <a href="/solicitacoes" className="text-brand underline">Solicitar ajuste</a>.</p>
     </div>
   );
 }

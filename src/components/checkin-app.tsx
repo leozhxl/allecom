@@ -94,6 +94,7 @@ export function CheckinApp(p: Props) {
           <span aria-hidden className="brand-line absolute inset-x-0 bottom-0 h-[3px]" />
         </button>
         <a href="/app/extras" className="mt-3 flex h-14 items-center justify-between border border-white/15 px-5 text-sm text-cream hover:border-lime"><span className="flex items-center gap-3"><Truck className="h-4 w-4 text-lime" strokeWidth={1.5} />Lançar carreta ou hora extra</span><ChevronRight className="h-4 w-4 text-white/40" /></a>
+        <p className="mt-3 text-xs leading-relaxed text-white/45">Só o almoço (11:30–13:00) é batido. As pausas de 15 minutos da manhã e da tarde não precisam de registro e contam como hora trabalhada.</p>
         <button onClick={() => setPicker((v) => !v)} className="mt-4 text-xs text-white/45 underline-offset-4 hover:underline" aria-expanded={picker}>Registrar outro tipo de marcação</button>
         {picker && (
           <div className="mt-3 grid grid-cols-2 gap-2">
