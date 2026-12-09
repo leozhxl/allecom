@@ -1,0 +1,11 @@
+node_modules/
+.next/
+.env*.local
+.env
+test-results/
+playwright-report/
+*.tsbuildinfo
+next-env.d.ts
+
+# Supabase CLI
+supabase/.temp/
