@@ -10,7 +10,6 @@ export default function NovaSolicitacao() {
   const [kind, setKind] = useState("inclusao");
   return (
     <main className="mx-auto max-w-md space-y-5 p-5">
-      <Link href="/ponto" className="muted">← Voltar</Link>
       <h1 className="text-xl font-semibold">Nova solicitação</h1>
       <form action={action} className="card space-y-4">
         <div><label className="label" htmlFor="kind">Tipo</label><select id="kind" name="kind" className="input" value={kind} onChange={(e) => setKind(e.target.value)}>{Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>

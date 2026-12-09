@@ -16,7 +16,6 @@ export default async function Notificacoes() {
   const unread = items?.filter((i) => !i.read_at).length ?? 0;
   return (
     <main className="mx-auto max-w-2xl space-y-5 p-5 pb-24">
-      <Link href="/" className="muted">← Voltar</Link>
       <header className="flex items-center justify-between"><h1 className="text-xl font-semibold">Notificações {unread > 0 && <span className="ml-1 rounded-md bg-brand px-1.5 text-xs text-white">{unread}</span>}</h1>
         {unread > 0 && <form action={markRead}><button className="text-sm text-brand">Marcar todas como lidas</button></form>}</header>
       <ul className="card divide-y divide-slate-100 p-0 dark:divide-slate-800">

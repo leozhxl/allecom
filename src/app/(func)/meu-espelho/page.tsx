@@ -22,7 +22,6 @@ export default async function MeuEspelho({ searchParams }: { searchParams: Promi
 
   return (
     <main className="mx-auto max-w-5xl space-y-5 p-5 pb-24">
-      <Link href="/ponto" className="muted">← Voltar</Link>
       <header className="flex flex-wrap items-end justify-between gap-3">
         <h1 className="text-xl font-semibold">Meu espelho de ponto</h1>
         <form className="flex gap-2"><input type="month" name="m" defaultValue={month} className="input w-auto" aria-label="Mês" /><button className="btn">Ver</button></form>

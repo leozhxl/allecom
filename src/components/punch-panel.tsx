@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { Bell, CheckCircle2, Clock, FileText, Fingerprint, LogOut, MapPin, PencilLine, Truck, WifiOff } from "lucide-react";
-import { registerPunch, logout } from "@/lib/actions";
+import { CheckCircle2, Clock, Fingerprint, MapPin, WifiOff } from "lucide-react";
+import { registerPunch } from "@/lib/actions";
 import { computeDay, fmtMin, suggestNext } from "@/lib/engine/journey";
 
 type Rec = { id: string; nsr: number; recorded_at: string; punch: string; location_flag: string | null; time_receipts: { hash: string } | null };
@@ -51,21 +51,15 @@ export function PunchPanel({ name, serverNow, records, expectedMinutes }: { name
   const at = (k: string) => records.find((r) => r.punch === k);
   const pct = expectedMinutes ? Math.min(100, Math.round((day.workedMinutes / expectedMinutes) * 100)) : 0;
   const tone = status === "Trabalhando" ? "bg-lime" : status === "Em intervalo" ? "bg-amber-400" : status === "Jornada encerrada" ? "bg-teal" : "bg-white/40";
-  const NAV = [["/ponto", "Ponto", Clock], ["/extras", "Extras", Truck], ["/meu-espelho", "Espelho", FileText], ["/solicitacoes", "Ajustes", PencilLine], ["/notificacoes", "Avisos", Bell]] as const;
 
   return (
-    <div className="dark min-h-dvh bg-ink text-cream">
-      <main className="mx-auto flex max-w-md flex-col gap-6 px-5 pb-32 pt-6">
-        <header className="flex items-center justify-between">
-          <img src="/brand/allecomm.png" alt="ALL.ECOMM" className="h-7 w-auto" />
-          <form action={logout}><button className="flex items-center gap-1.5 text-xs text-white/50 transition hover:text-white"><LogOut size={14} />Sair</button></form>
-        </header>
-
-        <section>
-          <p className="text-[11px] uppercase tracking-[0.25em] text-white/40">{now.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}</p>
-          <h1 className="mt-2 font-display text-4xl leading-tight">Olá, <span className="italic">{name}</span>.</h1>
-        </section>
-
+    <div className="space-y-6">
+      <header>
+        <p className="text-[11px] uppercase tracking-[0.25em] text-slate-400">{now.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}</p>
+        <h1 className="mt-1 font-display text-3xl leading-tight sm:text-4xl">Olá, <span className="italic">{name}</span>.</h1>
+      </header>
+      <div className="dark grid gap-5 rounded-3xl bg-ink p-5 text-cream sm:p-7 lg:grid-cols-[1.1fr_1fr]">
+        <div className="space-y-5">
         <section className="rounded-2xl border border-white/10 bg-white/[0.04] p-6">
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-2 rounded-full bg-white/[0.06] px-3 py-1 text-xs text-white/80"><span className={`size-1.5 rounded-full ${tone}`} />{status}</span>
@@ -90,6 +84,7 @@ export function PunchPanel({ name, serverNow, records, expectedMinutes }: { name
           {msg && <p role="status" className={`flex items-start gap-2 rounded-xl px-4 py-3 text-sm ${msg.ok ? "bg-emerald-500/10 text-emerald-300" : "bg-red-500/10 text-red-300"}`}>{msg.ok ? <CheckCircle2 size={16} className="mt-0.5 shrink-0" /> : <WifiOff size={16} className="mt-0.5 shrink-0" />}{msg.text}</p>}
         </section>
 
+        </div>
         <section className="rounded-2xl border border-white/10 bg-white/[0.04] p-5">
           <h2 className="text-[11px] uppercase tracking-[0.25em] text-white/40">Jornada de hoje</h2>
           <ol className="mt-4 grid grid-cols-4 gap-2">
@@ -111,15 +106,8 @@ export function PunchPanel({ name, serverNow, records, expectedMinutes }: { name
             </ul>
           )}
         </section>
-      </main>
-
-      <nav className="fixed inset-x-0 bottom-0 border-t border-white/10 bg-ink/90 backdrop-blur" aria-label="Menu">
-        <div className="mx-auto grid max-w-md grid-cols-5 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2">
-          {NAV.map(([href, label, Icon]) => (
-            <a key={href} href={href} aria-current={href === "/ponto" ? "page" : undefined} className={`flex flex-col items-center gap-1 rounded-lg py-1.5 text-[10px] transition ${href === "/ponto" ? "text-cream" : "text-white/45 hover:text-white"}`}><Icon size={19} strokeWidth={1.75} />{label}</a>
-          ))}
-        </div>
-      </nav>
+      </div>
+      <p className="text-xs text-slate-500">O horário registrado é sempre o do servidor. Esqueceu de bater? Use <a href="/solicitacoes" className="text-brand underline">Solicitar ajuste</a>.</p>
     </div>
   );
 }
