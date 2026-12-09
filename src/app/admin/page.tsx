@@ -1,5 +1,6 @@
 import { requireUser } from "@/lib/supabase/server";
 import { LiveFeed } from "@/components/live-feed";
+import { TodayBoard } from "@/components/today-board";
 import { WeeklyChart } from "@/components/weekly-chart";
 import { CheckCircle2, Circle } from "lucide-react";
 
@@ -8,13 +9,17 @@ export const dynamic = "force-dynamic";
 export default async function Dashboard() {
   const { sb } = (await requireUser())!;
   const since = new Date(Date.now() - 7 * 86400_000);
-  const today = new Date(); today.setHours(0, 0, 0, 0);
 
-  const [emps, recs, pending, sums] = await Promise.all([
+  // Meia-noite de hoje no horário de São Paulo (UTC−3), independente do fuso do servidor
+  const spMidnight = new Date(new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10) + "T03:00:00Z");
+  const today = spMidnight;
+  const [emps, recs, pending, sums, team, todayRecs] = await Promise.all([
     sb.from("employees").select("id", { count: "exact", head: true }).eq("active", true),
     sb.from("time_records").select("employee_id, punch, recorded_at, employees(full_name)").gte("recorded_at", since.toISOString()).order("recorded_at"),
     sb.from("employee_requests").select("id", { count: "exact", head: true }).in("status", ["enviada", "em_analise"]),
     sb.from("attendance_summaries").select("work_date, worked_min, overtime_min, incomplete").gte("work_date", since.toISOString().slice(0, 10)),
+    sb.from("employees").select("id, full_name, job_title").eq("active", true).order("full_name"),
+    sb.from("time_records").select("employee_id, punch, recorded_at").gte("recorded_at", spMidnight.toISOString()).order("recorded_at"),
   ]);
 
   // Primeiros passos: status real de cada etapa da implantação
@@ -73,6 +78,7 @@ export default async function Dashboard() {
           </ol>
         </section>
       )}
+      <TodayBoard employees={(team.data ?? []).map((e) => ({ id: e.id, name: e.full_name, job: e.job_title }))} initial={todayRecs.data ?? []} />
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-6">
         {kpis.map((k) => <div key={k.label} className="card"><p className="muted text-xs">{k.label}</p><p className={`mt-1 text-3xl font-semibold tabular-nums ${k.tone ?? ""}`}>{k.value}</p></div>)}
       </section>
