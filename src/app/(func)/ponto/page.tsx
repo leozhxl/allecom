@@ -10,10 +10,15 @@ export default async function PontoPage() {
   const ctx = await requireUser();
   if (!ctx) redirect("/login");
   const now = new Date();
-  const [{ data: records }, { data: emp }] = await Promise.all([
-    ctx.sb.from("time_records").select("id, nsr, recorded_at, punch, location_flag, time_receipts(hash)").gte("recorded_at", new Date(now.getTime() - 30 * 3600_000).toISOString()).order("recorded_at"),
-    ctx.sb.from("employees").select("schedule_id").eq("user_id", ctx.profile.id).maybeSingle(),
-  ]);
+  // Só os registros DA PRÓPRIA pessoa (admin/RH enxergam todos pelo RLS, por isso filtramos aqui)
+  const { data: emp } = await ctx.sb.from("employees").select("id, schedule_id").eq("user_id", ctx.profile.id).maybeSingle();
+  if (!emp) return (
+    <div className="card max-w-lg space-y-2">
+      <h1 className="text-lg font-semibold">Sua conta não está ligada a um cadastro de funcionário</h1>
+      <p className="muted text-sm">Para bater ponto, o seu usuário precisa estar vinculado ao seu cadastro em Funcionários. Peça ao administrador para fazer o vínculo.</p>
+    </div>
+  );
+  const { data: records } = await ctx.sb.from("time_records").select("id, nsr, recorded_at, punch, location_flag, time_receipts(hash)").eq("employee_id", emp.id).gte("recorded_at", new Date(now.getTime() - 30 * 3600_000).toISOString()).order("recorded_at");
   // Jornada atual = mesmo agrupamento do motor (intervalo > 6h inicia nova jornada); considera turnos que viram o dia
   const all = records ?? [];
   const groups = groupJornadas(all.map((r) => new Date(r.recorded_at)), OFFSET);
