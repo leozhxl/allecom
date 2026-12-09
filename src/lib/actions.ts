@@ -1,5 +1,6 @@
 "use server";
 import { resolveLoginId } from "./access-core";
+import { activateOnLogin } from "./device-session";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -39,7 +40,11 @@ export async function login(_: unknown, form: FormData) {
   if (error) return { error: "Usuário ou senha não conferem. Confira os dados e tente de novo." };
   const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
   if (aal && aal.nextLevel === "aal2" && aal.currentLevel !== "aal2") redirect("/login/mfa");
-  redirect("/");
+  // No celular, o login já ativa o aparelho para o ponto (funcionário vai direto para o app)
+  const { data: u } = await sb.auth.getUser();
+  const phone = u.user ? await activateOnLogin(u.user.id).catch(() => false) : false;
+  const { data: prof } = u.user ? await sb.from("users").select("role").eq("id", u.user.id).maybeSingle() : { data: null };
+  redirect(phone && prof?.role === "funcionario" ? "/app" : "/");
 }
 
 export async function logout() {

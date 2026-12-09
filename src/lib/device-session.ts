@@ -2,7 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabaseService } from "./supabase/server";
-import { newToken, reqMeta, safeEqual, secureCookie, sha, verify } from "./secure";
+import { deviceLabel, newToken, reqMeta, safeEqual, secureCookie, securityAudit, sha, verify } from "./secure";
 
 export const DEVICE_COOKIE = "allecom_device";
 export const PRESENCE_COOKIE = "allecom_presence";
@@ -82,4 +82,25 @@ export async function notifyEmployee(svc: SupabaseClient, emp: { user_id: string
   } else if (emp.email && process.env.RESEND_API_KEY) {
     await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" }, body: JSON.stringify({ from: process.env.EMAIL_FROM ?? "ALL.ECOMM Time <no-reply@allecom.com.br>", to: emp.email, subject: title, text: `${body}\n\nSe não foi você, procure o RH imediatamente.\n\nALL.ECOMM Time` }) }).catch(() => null);
   }
+}
+
+/**
+ * Ativação pelo login: quem entra com matrícula/celular e senha num CELULAR já fica com o aparelho ativado.
+ * A senha comprova a identidade (substitui o QR de ativação). Não roda em computador nem se o aparelho já estiver ativo.
+ */
+export async function activateOnLogin(userId: string): Promise<boolean> {
+  const m = await reqMeta();
+  if (!/Android|iPhone|iPad|Mobile/i.test(m.ua)) return false;
+  if (await readDeviceSession()) return true;
+  const svc = supabaseService();
+  const { data: emp } = await svc.from("employees").select("id, company_id, user_id, email, active").eq("user_id", userId).maybeSingle();
+  if (!emp?.active) return false;
+  const label = deviceLabel(m.ua);
+  const { data: dev } = await svc.from("employee_devices").insert({ company_id: emp.company_id, employee_id: emp.id, label, user_agent: m.ua, last_seen_at: new Date().toISOString() }).select("id").single();
+  if (!dev) return false;
+  await startDeviceSession(svc, dev.id, emp.id);
+  await securityAudit(svc, { company_id: emp.company_id, employee_id: emp.id, device_id: dev.id, actor: userId, event: "dispositivo_ativado", data: { aparelho: label, via: "login_senha" } });
+  const when = new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
+  await notifyEmployee(svc, emp, "Novo dispositivo vinculado ao seu ponto", `${label} foi vinculado ao seu ponto em ${when}, ao entrar com sua senha.`);
+  return true;
 }

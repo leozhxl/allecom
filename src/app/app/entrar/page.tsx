@@ -22,7 +22,7 @@ export default async function Entrar() {
       </section>
       <footer className="space-y-2 text-xs text-white/40">
         <p>Sem celular? Use o terminal da empresa com matrícula e PIN.</p>
-        <p><a href="/login" className="underline underline-offset-4">Entrar com e-mail e senha</a> · <a href="/ajuda#funcionario" className="underline underline-offset-4">Como funciona?</a></p>
+        <p><a href="/login" className="underline underline-offset-4">Entrar com matrícula e senha</a> · <a href="/ajuda#funcionario" className="underline underline-offset-4">Como funciona?</a></p>
       </footer>
     </main>
   );
