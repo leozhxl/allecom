@@ -32,7 +32,14 @@ async function saveEmployeeInner(form: FormData) {
   const v = { ...parsed.data };
   if (!id) {
     // Cadastro simples: preenche o que não foi informado
-    v.registration ??= v.cpf!;
+    if (!v.registration) {
+      if (v.cpf) v.registration = v.cpf;
+      else { // sem CPF: próxima matrícula sequencial (0001, 0002…)
+        const { data: regs } = await ctx.sb.from("employees").select("registration").eq("company_id", ctx.profile.company_id);
+        const n = Math.max(0, ...(regs ?? []).map((r) => /^\d{1,6}$/.test(r.registration) ? Number(r.registration) : 0));
+        v.registration = String(n + 1).padStart(4, "0");
+      }
+    }
     v.admission_date ??= new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
     if (!v.schedule_id) {
       const { data: sc } = await ctx.sb.from("work_schedules").select("id,name").eq("company_id", ctx.profile.company_id).order("created_at", { ascending: false });
@@ -49,23 +56,8 @@ async function saveEmployeeInner(form: FormData) {
     const { error: e } = await ctx.sb.rpc("set_employee_pin", { p_employee: data.id, p_pin: pin });
     if (e) return { error: "Dados salvos, mas o PIN não foi definido." };
   }
-  if (form.get("invite") === "on" && parsed.data.email) {
-    const r = await inviteUser(data.id, parsed.data.email, parsed.data.full_name, ctx.profile.company_id, form.get("role")?.toString() ?? "funcionario", ctx.profile.role);
-    if (r) return { error: r };
-  }
   revalidatePath("/admin/funcionarios");
   redirect(`/admin/funcionarios/${data.id}`);
-}
-
-async function inviteUser(employeeId: string, email: string, name: string, company: string, role: string, actorRole: string) {
-  if (!["funcionario", "gestor", "rh", "superadmin"].includes(role)) return "Perfil inválido.";
-  if (actorRole !== "superadmin" && (role === "rh" || role === "superadmin")) return "Somente o superadministrador concede perfis administrativos.";
-  const svc = supabaseService();
-  const { data, error } = await svc.auth.admin.inviteUserByEmail(email);
-  if (error || !data.user) return "Funcionário salvo, mas o convite de acesso falhou (e-mail já cadastrado?).";
-  await svc.from("users").insert({ id: data.user.id, company_id: company, role, full_name: name, email });
-  await svc.from("employees").update({ user_id: data.user.id }).eq("id", employeeId);
-  return null;
 }
 
 export async function toggleActive(form: FormData) {

@@ -17,7 +17,7 @@ describe("validação de funcionário", () => {
     expect(employeeSchema.safeParse({ ...base, full_name: "A" }).success).toBe(false);
     expect(employeeSchema.safeParse({ ...base, admission_date: "15/01/2024" }).success).toBe(false);
     expect(employeeSchema.safeParse({ ...base, cpf: "123" }).success).toBe(false);
-    expect(employeeSchema.safeParse({ ...base, cpf: "" }).success).toBe(false);
+    expect(employeeSchema.safeParse({ ...base, cpf: "" }).success).toBe(true);
     expect(employeeSchema.safeParse({ ...base, job_title: "" }).success).toBe(false);
   });
   it("cadastro simples: só nome, CPF, e-mail e cargo", () => {

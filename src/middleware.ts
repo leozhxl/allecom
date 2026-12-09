@@ -16,7 +16,7 @@ export async function middleware(req: NextRequest) {
   const { data } = await sb.auth.getUser();
   const p = req.nextUrl.pathname;
   // /app, /ativar e /c usam a sessão própria do aparelho (validada no servidor de cada rota)
-  const isPublic = p === "/login" || p === "/ajuda" || p.startsWith("/terminal") || p === "/app" || p.startsWith("/app/") || p.startsWith("/ativar") || p.startsWith("/c/");
+  const isPublic = p === "/login" || p === "/ajuda" || p.startsWith("/terminal") || p === "/app" || p.startsWith("/app/") || p.startsWith("/ativar") || p.startsWith("/c/") || p.startsWith("/convite/");
   if (!data.user && !isPublic) return NextResponse.redirect(new URL("/login", req.url));
   return res;
 }

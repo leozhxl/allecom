@@ -5,6 +5,7 @@ import { lookups } from "@/lib/lookups";
 import { toggleActive } from "@/lib/employees";
 import { bankBalance, fmtMin } from "@/lib/engine/journey";
 import { EmployeeForm } from "@/components/employee-form";
+import { AccessInvite } from "@/components/access-invite";
 
 export const dynamic = "force-dynamic";
 const LABEL: Record<string, string> = { entrada: "Entrada", inicio_intervalo: "Início intervalo", fim_intervalo: "Fim intervalo", saida: "Saída", extra: "Adicional" };
@@ -24,6 +25,7 @@ export default async function Perfil({ params }: { params: Promise<{ id: string 
     isAdmin ? sb.from("audit_logs").select("id, action, data, at").eq("entity", "employees").eq("entity_id", id).order("at", { ascending: false }).limit(20) : Promise.resolve({ data: [] as { id: number; action: string; data: Record<string, { de: unknown; para: unknown }> | null; at: string }[] }),
     isAdmin ? lookups(sb) : null,
   ]);
+  const { data: acc } = e.user_id && isAdmin ? await sb.from("users").select("role").eq("id", e.user_id).maybeSingle() : { data: null };
   const balance = bankBalance(bank.data ?? []);
   const rel = (x: unknown) => (x as { name: string } | null)?.name ?? "—";
 
@@ -71,6 +73,7 @@ export default async function Perfil({ params }: { params: Promise<{ id: string 
 
       {isAdmin && opts && (
         <>
+          <AccessInvite id={e.id} phone={e.phone} role={acc?.role ?? null} canGrantAdmin={profile.role === "superadmin"} />
           <section className="space-y-3"><h2 className="text-sm font-semibold">Dados cadastrais</h2><EmployeeForm e={e} {...opts} canGrantAdmin={profile.role === "superadmin"} /></section>
           <section className="card">
             <h2 className="mb-3 text-sm font-semibold">Histórico de alterações</h2>

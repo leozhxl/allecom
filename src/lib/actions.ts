@@ -1,4 +1,5 @@
 "use server";
+import { resolveLoginId } from "./access-core";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -27,14 +28,15 @@ export async function registerPunch(input: z.infer<typeof punchSchema>): Promise
   return { ok: true, nsr: data.nsr, at: data.recorded_at, hash: data.receipt_hash, duplicate: data.duplicate };
 }
 
-const loginSchema = z.object({ email: z.string().email("Informe um e-mail válido."), password: z.string().min(6, "A senha tem ao menos 6 caracteres.") });
+const loginSchema = z.object({ email: z.string().trim().min(3, "Informe seu e-mail ou celular."), password: z.string().min(6, "A senha tem ao menos 6 caracteres.") });
 
 export async function login(_: unknown, form: FormData) {
   const parsed = loginSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: parsed.error.issues[0]!.message };
+  const email = await resolveLoginId(parsed.data.email);
   const sb = await supabaseServer();
-  const { error } = await sb.auth.signInWithPassword(parsed.data);
-  if (error) return { error: "E-mail ou senha não conferem. Confira os dados e tente de novo." };
+  const { error } = email ? await sb.auth.signInWithPassword({ email, password: parsed.data.password }) : { error: true };
+  if (error) return { error: "Usuário ou senha não conferem. Confira os dados e tente de novo." };
   const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
   if (aal && aal.nextLevel === "aal2" && aal.currentLevel !== "aal2") redirect("/login/mfa");
   redirect("/");

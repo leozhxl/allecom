@@ -7,7 +7,7 @@ const cpf =z.string().trim().transform((v) => v.replace(/\D/g, "") || null).refi
 export const employeeSchema = z.object({
   full_name: z.string().trim().min(3, "Informe o nome completo."),
   registration: z.string().trim().max(20).optional().transform((v) => v || undefined),
-  cpf: cpf.refine((v) => v !== null, "Informe o CPF."),
+  cpf,
   email: z.string().trim().email("E-mail inválido.").or(z.literal("")).transform((v) => v || null),
   phone: opt.optional(),
   job_title: z.string().trim().min(2, "Informe o cargo."),

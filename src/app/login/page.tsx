@@ -49,7 +49,7 @@ export default function LoginPage() {
           <p className="mt-3 text-sm text-white/45">Entre com seu e-mail corporativo.</p>
 
           <div className="mt-12 space-y-8">
-            <div><label htmlFor="email" className="text-[10px] uppercase tracking-[0.28em] text-white/45">E-mail</label><input id="email" name="email" type="email" autoComplete="username" required placeholder="nome@allecomm.com.br" className="lux-input" /></div>
+            <div><label htmlFor="email" className="text-[10px] uppercase tracking-[0.28em] text-white/45">E-mail ou celular</label><input id="email" name="email" type="text" autoComplete="username" required placeholder="Celular com DDD ou e-mail" className="lux-input" /></div>
             <div><label htmlFor="password" className="text-[10px] uppercase tracking-[0.28em] text-white/45">Senha</label><input id="password" name="password" type="password" autoComplete="current-password" required placeholder="••••••••" className="lux-input" /></div>
           </div>
 
