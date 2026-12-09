@@ -18,7 +18,7 @@ export default async function Espelho({ searchParams }: { searchParams: Promise<
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Espelho de ponto</h1>
+        <div><h1 className="text-2xl font-semibold tracking-tight">Espelho de ponto</h1><p className="mt-1 max-w-2xl text-xs text-slate-500">Escolha o funcionário e o mês para ver dia a dia as marcações, horas trabalhadas, extras e faltas. Dá para imprimir ou salvar em PDF.</p></div>
         <form className="flex gap-2">
           <select name="e" defaultValue={empId} className="input w-auto" aria-label="Funcionário">{emps?.map((x) => <option key={x.id} value={x.id}>{x.full_name}</option>)}</select>
           <input type="month" name="m" defaultValue={month} className="input w-auto" aria-label="Mês" />

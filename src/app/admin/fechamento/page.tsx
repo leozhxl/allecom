@@ -20,7 +20,7 @@ export default async function Fechamento({ searchParams }: { searchParams: Promi
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
-        <div><h1 className="text-2xl font-semibold tracking-tight">Fechamento mensal</h1><p className="muted">{new Date(`${month}-01T12:00`).toLocaleDateString("pt-BR", { month: "long", year: "numeric" })} · <b className={tone}>{label}</b>{current && ` · versão ${current.version}`}</p></div>
+        <div><h1 className="text-2xl font-semibold tracking-tight">Fechamento mensal</h1><p className="mt-1 max-w-2xl text-xs text-slate-500">Depois de conferir o mês, feche para travar os cálculos. Se precisar mudar algo, reabra: cada fechamento fica guardado como uma versão.</p><p className="muted">{new Date(`${month}-01T12:00`).toLocaleDateString("pt-BR", { month: "long", year: "numeric" })} · <b className={tone}>{label}</b>{current && ` · versão ${current.version}`}</p></div>
         <form className="flex gap-2"><input type="month" name="m" defaultValue={month} className="input w-auto" aria-label="Mês" /><button className="btn">Ver</button></form>
       </header>
 

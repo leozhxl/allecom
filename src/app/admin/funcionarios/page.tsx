@@ -23,7 +23,7 @@ export default async function Funcionarios({ searchParams }: { searchParams: Pro
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
-        <div><h1 className="text-2xl font-semibold tracking-tight">Funcionários</h1><p className="muted">{total} encontrados</p></div>
+        <div><h1 className="text-2xl font-semibold tracking-tight">Funcionários</h1><p className="muted">{total} encontrados</p><p className="mt-1 max-w-2xl text-xs text-slate-500">Para adicionar, toque em “Novo”: só nome, CPF e cargo. Depois ative o celular da pessoa em Dispositivos autorizados.</p></div>
         {isAdmin && <div className="flex gap-2"><ImportCsv /><Link href="/admin/funcionarios/novo" className="btn"><Plus size={16} />Novo funcionário</Link></div>}
       </header>
 

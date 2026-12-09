@@ -146,6 +146,7 @@ export function CheckinApp(p: Props) {
           {p.devices.map((d) => <li key={d.id} className="flex justify-between gap-3"><span>{d.label}{d.label === p.device && d.status === "ativo" ? " (este)" : ""}</span><span className="text-white/35">{d.status === "ativo" ? `ativado em ${new Date(d.activated_at).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}` : "revogado"}</span></li>)}
         </ul>
         <p className="mt-3 text-[11px] text-white/35">Não reconhece algum aparelho? Procure o RH imediatamente.</p>
+        <a href="/ajuda#funcionario" className="mt-4 block text-xs text-teal underline underline-offset-4">Dúvidas? Veja como usar o app</a>
         <form action={async () => { await deviceSignOut(); router.replace("/app/entrar"); }} className="mt-6"><button className="flex items-center gap-2 text-xs text-white/40 hover:text-white/70"><LogOut className="h-3.5 w-3.5" />Sair deste aparelho</button></form>
       </section>
 

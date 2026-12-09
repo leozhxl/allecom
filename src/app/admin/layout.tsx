@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Smartphone, BarChart3, Bell, Settings, ShieldCheck, Building2, CalendarClock, CalendarDays, ClipboardCheck, FileBarChart, FileText, Lock, MonitorSmartphone, Plane, Sparkles, Truck, Users } from "lucide-react";
+import { LifeBuoy, Menu, Smartphone, BarChart3, Bell, Settings, ShieldCheck, Building2, CalendarClock, CalendarDays, ClipboardCheck, FileBarChart, FileText, Lock, MonitorSmartphone, Plane, Sparkles, Truck, Users } from "lucide-react";
 import { requireUser } from "@/lib/supabase/server";
 import { logout } from "@/lib/actions";
 
 const NAV = [
-  { group: "Visão geral", items: [{ href: "/admin", label: "Dashboard", icon: BarChart3 }] },
+  { group: "Visão geral", items: [{ href: "/admin", label: "Dashboard", icon: BarChart3 }, { href: "/ajuda#rh", label: "Ajuda / como usar", icon: LifeBuoy }] },
   { group: "Gestão de pessoas", items: [{ href: "/admin/funcionarios", label: "Funcionários", icon: Users }, { href: "/admin/estrutura", label: "Departamentos e unidades", icon: Building2 }] },
   { group: "Planejamento", items: [{ href: "/admin/escalas", label: "Escalas e jornadas", icon: CalendarClock }, { href: "/admin/calendario", label: "Calendário", icon: CalendarDays }, { href: "/admin/ferias", label: "Férias e afastamentos", icon: Plane }] },
   { group: "Controle de ponto", items: [{ href: "/admin/espelho", label: "Espelho de ponto", icon: FileText }] },
@@ -36,7 +36,22 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <button className="px-2 text-xs text-slate-500 hover:text-navy">Sair</button>
         </form>
       </aside>
-      <main className="min-w-0 flex-1 p-6 lg:p-8">{children}</main>
+      <main className="min-w-0 flex-1 p-6 lg:p-8">
+        {/* Celular: menu recolhível (a barra lateral só aparece em telas maiores) */}
+        <details className="group relative mb-6 md:hidden">
+          <summary className="flex cursor-pointer list-none items-center justify-between rounded-md border border-slate-200 px-4 py-3 dark:border-slate-800"><span className="text-sm font-semibold tracking-widest"><span className="brand-text">ALL.ECOMM</span> <span className="text-slate-400">TIME</span></span><span className="flex items-center gap-2 text-sm text-slate-500"><Menu size={18} />Menu</span></summary>
+          <nav className="absolute inset-x-0 z-40 mt-2 max-h-[70vh] space-y-4 overflow-y-auto rounded-md border border-slate-200 bg-white p-4 shadow-lg dark:border-slate-800 dark:bg-slate-950">
+            {NAV.map((g) => (
+              <div key={g.group}>
+                <p className="mb-1 text-[11px] font-medium uppercase tracking-wider text-slate-400">{g.group}</p>
+                {g.items.map(({ href, label, icon: Icon }) => <Link key={href} href={href} className="flex items-center gap-2 rounded-md px-2 py-2 text-sm text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"><Icon size={16} />{label}</Link>)}
+              </div>
+            ))}
+            <form action={logout} className="border-t border-slate-200 pt-3 dark:border-slate-800"><button className="text-sm text-slate-500">Sair ({ctx.profile.full_name.split(" ")[0]})</button></form>
+          </nav>
+        </details>
+        {children}
+      </main>
     </div>
   );
 }

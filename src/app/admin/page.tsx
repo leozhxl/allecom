@@ -1,6 +1,7 @@
 import { requireUser } from "@/lib/supabase/server";
 import { LiveFeed } from "@/components/live-feed";
 import { WeeklyChart } from "@/components/weekly-chart";
+import { CheckCircle2, Circle } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,21 @@ export default async function Dashboard() {
     sb.from("employee_requests").select("id", { count: "exact", head: true }).in("status", ["enviada", "em_analise"]),
     sb.from("attendance_summaries").select("work_date, worked_min, overtime_min, incomplete").gte("work_date", since.toISOString().slice(0, 10)),
   ]);
+
+  // Primeiros passos: status real de cada etapa da implantação
+  const [sched, devs, terms, pendEnr] = await Promise.all([
+    sb.from("work_schedules").select("id", { count: "exact", head: true }),
+    sb.from("employee_devices").select("id", { count: "exact", head: true }).eq("status", "ativo"),
+    sb.from("terminals").select("id", { count: "exact", head: true }).eq("active", true),
+    sb.from("device_enrollments").select("id", { count: "exact", head: true }).eq("status", "pendente"),
+  ]);
+  const steps = [
+    { done: (sched.count ?? 0) > 0, title: "Conferir a jornada de trabalho", text: "A jornada 44h (07:00–11:30 / 13:00–17:18) é aplicada a quem você cadastrar.", href: "/admin/escalas", cta: "Ver jornadas" },
+    { done: (emps.count ?? 0) > 0, title: "Cadastrar os funcionários", text: "Só nome, CPF, e-mail (opcional) e cargo.", href: "/admin/funcionarios/novo", cta: "Cadastrar funcionário" },
+    { done: (devs.count ?? 0) > 0, title: "Ativar o celular de cada funcionário", text: (pendEnr.count ?? 0) > 0 ? `${pendEnr.count} pedido(s) aguardando sua aprovação.` : "Mostre o QR de ativação para o funcionário ler com a câmera.", href: "/admin/dispositivos", cta: (pendEnr.count ?? 0) > 0 ? "Aprovar pedidos" : "Gerar QR de ativação" },
+    { done: (terms.count ?? 0) > 0, title: "Instalar o terminal na entrada (opcional)", text: "Tablet ou TV com QR dinâmico e opção de matrícula + PIN para quem não tem celular.", href: "/admin/terminais", cta: "Cadastrar terminal" },
+  ];
+  const doneCount = steps.filter((s) => s.done).length;
 
   // Situação atual: último registro de hoje por funcionário
   const last = new Map<string, string>(); const countToday = new Map<string, number>();
@@ -43,6 +59,20 @@ export default async function Dashboard() {
   return (
     <div className="space-y-6">
       <header><h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1><p className="muted">Situação operacional de hoje</p></header>
+      {(doneCount < steps.length || (pendEnr.count ?? 0) > 0) && (
+        <section className="card">
+          <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="text-sm font-semibold">Primeiros passos · {doneCount} de {steps.length} concluídos</h2><a href="/ajuda#rh" className="text-xs text-brand hover:underline">Guia completo</a></div>
+          <div className="mt-2 h-1 rounded-full bg-slate-100 dark:bg-slate-800"><div className="brand-line h-full rounded-full" style={{ width: `${(doneCount / steps.length) * 100}%` }} /></div>
+          <ol className="mt-4 grid gap-3 md:grid-cols-2">
+            {steps.map((s, i) => (
+              <li key={s.title} className={`flex gap-3 rounded-md border p-4 ${s.done ? "border-slate-200 opacity-70 dark:border-slate-800" : "border-brand/40"}`}>
+                {s.done ? <CheckCircle2 size={20} className="mt-0.5 shrink-0 text-ok" /> : <Circle size={20} className="mt-0.5 shrink-0 text-slate-400" />}
+                <div className="min-w-0"><p className="text-sm font-medium">{i + 1}. {s.title}</p><p className="muted mt-0.5 text-xs">{s.text}</p>{(!s.done || s.href === "/admin/dispositivos") && <a href={s.href} className="mt-2 inline-block text-xs font-medium text-brand hover:underline">{s.cta} →</a>}</div>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-6">
         {kpis.map((k) => <div key={k.label} className="card"><p className="muted text-xs">{k.label}</p><p className={`mt-1 text-3xl font-semibold tabular-nums ${k.tone ?? ""}`}>{k.value}</p></div>)}
       </section>

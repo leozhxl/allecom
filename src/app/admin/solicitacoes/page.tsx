@@ -8,7 +8,7 @@ export default async function Solicitacoes() {
   const { data } = await sb.from("employee_requests").select("id, kind, status, reason, created_at, employees(full_name, registration)").order("created_at", { ascending: false }).limit(100);
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Solicitações</h1>
+      <div><h1 className="text-2xl font-semibold tracking-tight">Solicitações</h1><p className="mt-1 max-w-2xl text-xs text-slate-500">Pedidos dos funcionários (ponto esquecido, correção, atestado, folga). Ao aprovar, o ajuste vira um novo registro: o original nunca é apagado.</p></div>
       <div className="card overflow-x-auto p-0">
         <table className="w-full text-sm">
           <thead className="border-b border-slate-200 text-left text-xs uppercase tracking-wider text-slate-500 dark:border-slate-800"><tr>{["Funcionário", "Tipo", "Motivo", "Enviada", "Situação", "Decisão"].map((h) => <th key={h} className="px-4 py-3 font-medium">{h}</th>)}</tr></thead>

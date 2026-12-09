@@ -61,6 +61,7 @@ export default function LoginPage() {
           </button>
           <p className="mt-6 text-center text-xs text-white/40">Esqueceu a senha? Fale com o RH para redefinição segura.</p>
           <a href="/app" className="mt-8 flex h-12 items-center justify-center gap-2 border border-white/10 text-xs uppercase tracking-[0.24em] text-white/60 transition hover:border-teal hover:text-cream"><span className="h-1.5 w-1.5 rounded-full bg-teal" />Registrar ponto pelo celular</a>
+          <p className="mt-4 text-center text-xs text-white/40"><a href="/ajuda" className="underline underline-offset-4 hover:text-cream">Primeira vez aqui? Veja como funciona</a></p>
         </form>
 
         <footer className="flex items-center justify-between gap-4 whitespace-nowrap text-[10px] uppercase tracking-[0.2em] text-white/30">
