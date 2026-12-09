@@ -1,10 +1,11 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { CheckCircle2, Clock, MapPin, WifiOff } from "lucide-react";
+import { Bell, CheckCircle2, Clock, FileText, Fingerprint, LogOut, MapPin, PencilLine, Truck, WifiOff } from "lucide-react";
 import { registerPunch, logout } from "@/lib/actions";
 import { computeDay, fmtMin, suggestNext } from "@/lib/engine/journey";
 
 type Rec = { id: string; nsr: number; recorded_at: string; punch: string; location_flag: string | null; time_receipts: { hash: string } | null };
+const SHORT: Record<string, string> = { entrada: "Entrada", inicio_intervalo: "Intervalo", fim_intervalo: "Retorno", saida: "Saída" };
 const LABEL: Record<string, string> = { entrada: "Entrada", inicio_intervalo: "Início do intervalo", fim_intervalo: "Retorno do intervalo", saida: "Saída", extra: "Registro adicional" };
 
 export function PunchPanel({ name, serverNow, records, expectedMinutes }: { name: string; serverNow: string; records: Rec[]; expectedMinutes: number }) {
@@ -46,44 +47,79 @@ export function PunchPanel({ name, serverNow, records, expectedMinutes }: { name
     });
   }
 
+  const steps = ["entrada", "inicio_intervalo", "fim_intervalo", "saida"] as const;
+  const at = (k: string) => records.find((r) => r.punch === k);
+  const pct = expectedMinutes ? Math.min(100, Math.round((day.workedMinutes / expectedMinutes) * 100)) : 0;
+  const tone = status === "Trabalhando" ? "bg-lime" : status === "Em intervalo" ? "bg-amber-400" : status === "Jornada encerrada" ? "bg-teal" : "bg-white/40";
+  const NAV = [["/ponto", "Ponto", Clock], ["/extras", "Extras", Truck], ["/meu-espelho", "Espelho", FileText], ["/solicitacoes", "Ajustes", PencilLine], ["/notificacoes", "Avisos", Bell]] as const;
+
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 p-5 pb-24">
-      <header className="flex items-center justify-between">
-        <div><p className="muted">{now.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}</p><h1 className="text-xl font-semibold">Olá, {name}</h1></div>
-        <nav className="flex gap-4"><a href="/notificacoes" className="muted hover:text-navy">Avisos</a><a href="/extras" className="muted hover:text-navy">Extras</a><a href="/meu-espelho" className="muted hover:text-navy">Espelho</a><a href="/solicitacoes" className="muted hover:text-navy">Solicitar ajuste</a><form action={logout}><button className="muted hover:text-navy">Sair</button></form></nav>
-      </header>
+    <div className="dark min-h-dvh bg-ink text-cream">
+      <main className="mx-auto flex max-w-md flex-col gap-6 px-5 pb-32 pt-6">
+        <header className="flex items-center justify-between">
+          <img src="/brand/allecomm.png" alt="ALL.ECOMM" className="h-7 w-auto" />
+          <form action={logout}><button className="flex items-center gap-1.5 text-xs text-white/50 transition hover:text-white"><LogOut size={14} />Sair</button></form>
+        </header>
 
-      <section className="card text-center">
-        <p className="font-mono text-6xl font-semibold tabular-nums tracking-tight" aria-live="off">{now.toLocaleTimeString("pt-BR")}</p>
-        <div className="mt-4 grid grid-cols-2 gap-3 text-left text-sm">
-          <div><p className="muted">Situação</p><p className="font-medium">{status}</p></div>
-          <div><p className="muted">Trabalhado / previsto</p><p className="font-medium tabular-nums">{fmtMin(day.workedMinutes)} / {fmtMin(expectedMinutes)}</p></div>
-        </div>
-      </section>
+        <section>
+          <p className="text-[11px] uppercase tracking-[0.25em] text-white/40">{now.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}</p>
+          <h1 className="mt-2 font-display text-4xl leading-tight">Olá, <span className="italic">{name}</span>.</h1>
+        </section>
 
-      <section className="space-y-2">
-        <label className="label" htmlFor="tipo">Tipo de marcação (sugerido: {LABEL[suggested]})</label>
-        <select id="tipo" className="input" value={punch} onChange={(e) => setChoice(e.target.value)}>
-          {Object.entries(LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
-        <button onClick={submit} disabled={pending} className="btn h-16 w-full text-base"><Clock size={20} />{pending ? "Confirmando com o servidor…" : "Registrar ponto"}</button>
-        {msg && <p role="status" className={`flex items-start gap-2 rounded-md px-3 py-2 text-sm ${msg.ok ? "bg-green-50 text-ok dark:bg-green-950/40" : "bg-red-50 text-bad dark:bg-red-950/40"}`}>{msg.ok ? <CheckCircle2 size={16} className="mt-0.5 shrink-0" /> : <WifiOff size={16} className="mt-0.5 shrink-0" />}{msg.text}</p>}
-      </section>
+        <section className="rounded-2xl border border-white/10 bg-white/[0.04] p-6">
+          <div className="flex items-center justify-between">
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/[0.06] px-3 py-1 text-xs text-white/80"><span className={`size-1.5 rounded-full ${tone}`} />{status}</span>
+            <span className="text-[11px] text-white/40">Horário oficial</span>
+          </div>
+          <p className="mt-5 text-center text-6xl font-light tabular-nums tracking-tight" aria-live="off">{now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}<span className="text-2xl text-white/35">:{String(now.getSeconds()).padStart(2, "0")}</span></p>
+          <div className="mt-6">
+            <div className="flex justify-between text-xs"><span className="text-white/50">Trabalhado hoje</span><span className="tabular-nums text-white/80">{fmtMin(day.workedMinutes)} <span className="text-white/35">/ {fmtMin(expectedMinutes)}</span></span></div>
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-teal to-brand transition-all duration-700" style={{ width: `${pct}%` }} /></div>
+          </div>
+        </section>
 
-      <section className="card">
-        <h2 className="mb-3 text-sm font-semibold">Registros de hoje</h2>
-        {records.length === 0 ? <p className="muted">Nenhuma marcação ainda.</p> : (
-          <ol className="space-y-3 border-l border-slate-200 pl-4 dark:border-slate-700">
-            {records.map((r) => (
-              <li key={r.id} className="relative">
-                <span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-brand" />
-                <p className="text-sm font-medium">{LABEL[r.punch]} · <span className="tabular-nums">{new Date(r.recorded_at).toLocaleTimeString("pt-BR")}</span></p>
-                <p className="text-xs text-slate-500">NSR {r.nsr} · {r.time_receipts?.hash.slice(0, 16)}{r.location_flag === "fora_da_area" && <span className="ml-2 inline-flex items-center gap-1 text-warn"><MapPin size={12} />fora da área</span>}</p>
-              </li>
+        <section className="space-y-3">
+          <div className="grid grid-cols-4 gap-1.5 rounded-xl bg-white/[0.04] p-1" role="radiogroup" aria-label="Tipo de marcação">
+            {steps.map((k) => (
+              <button key={k} type="button" role="radio" aria-checked={punch === k} onClick={() => setChoice(k)} className={`rounded-lg px-1 py-2 text-[11px] font-medium leading-tight transition ${punch === k ? "bg-cream text-ink" : "text-white/55 hover:text-white"}`}>
+                {SHORT[k]}{k === suggested && <span className="block text-[9px] font-normal opacity-60">sugerido</span>}
+              </button>
             ))}
+          </div>
+          <button onClick={submit} disabled={pending} className="flex h-16 w-full items-center justify-center gap-2.5 rounded-xl bg-gradient-to-r from-teal to-brand text-base font-semibold text-white shadow-[0_10px_40px_-10px_rgba(43,68,201,0.7)] transition active:scale-[0.99] disabled:opacity-70"><Fingerprint size={22} />{pending ? "Confirmando com o servidor…" : (SHORT[punch] ? `Registrar ${LABEL[punch]!.toLowerCase()}` : "Registrar ponto")}</button>
+          {msg && <p role="status" className={`flex items-start gap-2 rounded-xl px-4 py-3 text-sm ${msg.ok ? "bg-emerald-500/10 text-emerald-300" : "bg-red-500/10 text-red-300"}`}>{msg.ok ? <CheckCircle2 size={16} className="mt-0.5 shrink-0" /> : <WifiOff size={16} className="mt-0.5 shrink-0" />}{msg.text}</p>}
+        </section>
+
+        <section className="rounded-2xl border border-white/10 bg-white/[0.04] p-5">
+          <h2 className="text-[11px] uppercase tracking-[0.25em] text-white/40">Jornada de hoje</h2>
+          <ol className="mt-4 grid grid-cols-4 gap-2">
+            {steps.map((k) => { const r = at(k); return (
+              <li key={k} className="text-center">
+                <span className={`mx-auto flex size-8 items-center justify-center rounded-full border ${r ? "border-teal bg-teal/15 text-teal" : "border-white/15 text-white/25"}`}>{r ? <CheckCircle2 size={15} /> : <Clock size={14} />}</span>
+                <p className="mt-2 text-[10px] text-white/45">{SHORT[k]}</p>
+                <p className={`text-sm tabular-nums ${r ? "text-white" : "text-white/25"}`}>{r ? new Date(r.recorded_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "--:--"}</p>
+              </li>); })}
           </ol>
-        )}
-      </section>
-    </main>
+          {records.length > 0 && (
+            <ul className="mt-5 space-y-2 border-t border-white/10 pt-4">
+              {records.map((r) => (
+                <li key={r.id} className="flex items-center justify-between text-xs">
+                  <span className="text-white/70">{LABEL[r.punch]} · <span className="tabular-nums">{new Date(r.recorded_at).toLocaleTimeString("pt-BR")}</span>{r.location_flag === "fora_da_area" && <span className="ml-2 inline-flex items-center gap-1 text-amber-300"><MapPin size={11} />fora da área</span>}</span>
+                  <span className="font-mono text-white/30">NSR {r.nsr}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </main>
+
+      <nav className="fixed inset-x-0 bottom-0 border-t border-white/10 bg-ink/90 backdrop-blur" aria-label="Menu">
+        <div className="mx-auto grid max-w-md grid-cols-5 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2">
+          {NAV.map(([href, label, Icon]) => (
+            <a key={href} href={href} aria-current={href === "/ponto" ? "page" : undefined} className={`flex flex-col items-center gap-1 rounded-lg py-1.5 text-[10px] transition ${href === "/ponto" ? "text-cream" : "text-white/45 hover:text-white"}`}><Icon size={19} strokeWidth={1.75} />{label}</a>
+          ))}
+        </div>
+      </nav>
+    </div>
   );
 }
