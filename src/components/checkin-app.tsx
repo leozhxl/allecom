@@ -7,7 +7,7 @@ import { computeDay, fmtMin, suggestNext } from "@/lib/engine/journey";
 import type { CheckinRecord } from "@/lib/checkin-data";
 import { PasskeySetup } from "./passkey-setup";
 import { PwaInstall } from "./pwa-install";
-import { FaceCapture, type FaceShot } from "./face-capture";
+import { FaceCapture, loadApi, type FaceShot } from "./face-capture";
 
 const LABEL: Record<string, string> = { entrada: "Entrada", inicio_intervalo: "Início do intervalo", fim_intervalo: "Retorno do intervalo", saida: "Saída", extra: "Registro adicional" };
 const INC: Record<string, string> = { localizacao: "fora da área", relogio_dispositivo: "relógio do celular divergente", sequencia: "sequência a revisar" };
@@ -36,6 +36,7 @@ export function CheckinApp(p: Props) {
   const [cam, setCam] = useState<string | null>(null); // tipo de marcação aguardando o rosto
   const [fails, setFails] = useState(0);
   const [shot, setShot] = useState<{ punch: string; face: FaceShot } | null>(null);
+  useEffect(() => { const t = setTimeout(() => loadApi().catch(() => null), 1500); return () => clearTimeout(t); }, []); // baixa o reconhecimento em segundo plano
 
   useEffect(() => { const t = setInterval(() => setNow(new Date(Date.now() + offset.current)), 1000); return () => clearInterval(t); }, []);
   // Localização obtida antes do toque: o registro não espera o GPS e nunca é bloqueado por ele

@@ -10,7 +10,14 @@ type Point = { x: number; y: number };
 let api: Promise<typeof import("@vladmandic/face-api")> | null = null;
 export function loadApi() {
   api ??= import("@vladmandic/face-api").then(async (f) => {
+    // GPU (WebGL) é várias vezes mais rápida que a CPU no celular
+    const tf = f.tf as unknown as { setBackend(b: string): Promise<boolean>; ready(): Promise<void> };
+    try { await tf.setBackend("webgl"); } catch { /* usa o padrão */ }
+    await tf.ready();
     await Promise.all([f.nets.tinyFaceDetector.loadFromUri("/models"), f.nets.faceLandmark68Net.loadFromUri("/models"), f.nets.faceRecognitionNet.loadFromUri("/models")]);
+    // Aquecimento: a 1ª análise compila os programas da GPU (lenta); fazemos agora, em segundo plano
+    const c = document.createElement("canvas"); c.width = c.height = 224;
+    try { await f.detectSingleFace(c, new f.TinyFaceDetectorOptions({ inputSize: 224 })).withFaceLandmarks().withFaceDescriptor(); await f.computeFaceDescriptor(c); } catch { /* só aquecimento */ }
     return f;
   });
   return api;
@@ -35,33 +42,36 @@ export function FaceCapture({ mode, title, onDone, onCancel }: { mode: "punch" |
     let stream: MediaStream | null = null, stop = false;
     (async () => {
       try {
+        const apiP = loadApi(); // baixa os modelos enquanto a câmera abre
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
         if (stop) return;
         const v = video.current!; v.srcObject = stream; await v.play();
         setHint("Carregando reconhecimento…");
-        const f = await loadApi();
-        const opts = new f.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 });
+        const f = await apiP;
+        const opts = new f.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.5 });
         const samples: number[][] = [];
-        let open = 0, closed = false, live = false, best: { desc: number[]; score: number } | null = null, last = 0;
+        let open = 0, closedSeen = false, live = false, best: { desc: number[]; score: number } | null = null, last = 0;
         const started = Date.now();
         while (!stop) {
           const r = await f.detectSingleFace(v, opts).withFaceLandmarks().withFaceDescriptor();
           if (stop) break;
-          if (!r) { setHint("Posicione o rosto dentro do círculo"); await new Promise((x) => setTimeout(x, 120)); continue; }
+          if (!r) { setHint("Posicione o rosto dentro do círculo"); await new Promise((x) => setTimeout(x, 100)); continue; }
           const box = r.detection.box;
-          if (box.width < v.videoWidth * 0.22) { setHint("Aproxime o rosto da câmera"); continue; }
+          if (box.width < v.videoWidth * 0.2) { setHint("Aproxime o rosto da câmera"); continue; }
           const e = (ear(r.landmarks.getLeftEye()) + ear(r.landmarks.getRightEye())) / 2;
           open = Math.max(open * 0.98, e); // abertura de referência (olho aberto)
-          if (e < open * 0.72) closed = true;
-          else if (closed && e > open * 0.88) live = true;
+          const eyesClosed = e < open * 0.72, eyesOpen = e > open * 0.85;
+          if (eyesClosed) closedSeen = true;
+          else if (closedSeen && e > open * 0.88) live = true;
           const desc = Array.from(r.descriptor);
-          if (!closed && (!best || r.detection.score > best.score)) best = { desc, score: r.detection.score };
-          if (mode === "enroll" && !closed && Date.now() - last > 700 && r.detection.score > 0.7) { samples.push(desc); last = Date.now(); }
-          const need = mode === "enroll" ? 3 : 1;
-          setProgress(Math.min(1, ((mode === "enroll" ? samples.length : best ? 1 : 0) / need) * 0.5 + (live ? 0.5 : 0)));
-          setHint(live ? "Pronto!" : "Agora pisque os olhos devagar");
+          // Amostras só com o olho aberto — a coleta continua antes e depois da piscada
+          if (eyesOpen && (!best || r.detection.score > best.score)) best = { desc, score: r.detection.score };
+          if (mode === "enroll" && eyesOpen && Date.now() - last > 350 && r.detection.score > 0.6) { samples.push(desc); last = Date.now(); }
+          const got = mode === "enroll" ? Math.min(samples.length, 3) / 3 : best ? 1 : 0;
+          setProgress(Math.min(1, got * 0.6 + (live ? 0.4 : 0)));
+          setHint(live ? (got < 1 ? "Fique parado olhando para a câmera" : "Pronto!") : mode === "enroll" && got < 1 ? "Fique parado olhando para a câmera" : "Agora pisque os olhos devagar");
           const enough = mode === "enroll" ? samples.length >= 3 : !!best;
-          if (enough && (live || Date.now() - started > 15000)) {
+          if (enough && (live || Date.now() - started > (mode === "enroll" ? 8000 : 15000))) {
             const c = document.createElement("canvas"); const w = 320; c.width = w; c.height = Math.round((v.videoHeight / v.videoWidth) * w);
             const g = c.getContext("2d")!; g.translate(w, 0); g.scale(-1, 1); g.drawImage(v, 0, 0, c.width, c.height);
             const photo = c.toDataURL("image/jpeg", 0.72);

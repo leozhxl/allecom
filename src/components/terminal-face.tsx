@@ -24,7 +24,7 @@ export function TerminalFace({ clock, onPin, onQr }: { clock: React.ReactNode; o
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
         const v = video.current!; v.srcObject = stream; await v.play();
         const f = await loadApi();
-        const opts = new f.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.55 });
+        const opts = new f.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.5 });
         let open = 0, closed = false, best: { desc: number[]; score: number } | null = null, miss = 0;
         setState("aguardando");
         while (!stop) {

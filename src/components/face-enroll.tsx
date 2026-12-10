@@ -1,9 +1,9 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ScanFace } from "lucide-react";
 import { enrollFace, removeFace } from "@/lib/face-actions";
-import { FaceCapture, type FaceEnroll } from "./face-capture";
+import { FaceCapture, loadApi, type FaceEnroll } from "./face-capture";
 
 export function FaceEnrollCard({ id, name, enrolledAt, photo }: { id: string; name: string; enrolledAt: string | null; photo: string | null }) {
   const router = useRouter();
@@ -11,6 +11,7 @@ export function FaceEnrollCard({ id, name, enrolledAt, photo }: { id: string; na
   const [cam, setCam] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const [pending, start] = useTransition();
+  useEffect(() => { const t = setTimeout(() => loadApi().catch(() => null), 1500); return () => clearTimeout(t); }, []); // baixa o reconhecimento em segundo plano
   return (
     <section className="card space-y-4">
       <div className="flex items-start gap-4">

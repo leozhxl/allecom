@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { CheckCircle2, Clock, MapPin, ScanFace, WifiOff } from "lucide-react";
 import { registerPunch } from "@/lib/actions";
-import { FaceCapture, type FaceShot } from "./face-capture";
+import { FaceCapture, loadApi, type FaceShot } from "./face-capture";
 import { computeDay, fmtMin, suggestNext } from "@/lib/engine/journey";
 
 type Rec = { id: string; nsr: number; recorded_at: string; punch: string; location_flag: string | null; time_receipts: { hash: string } | null };
@@ -20,6 +20,7 @@ export function PunchPanel({ name, serverNow, records, expectedMinutes }: { name
   const [cam, setCam] = useState(false);
   const [fails, setFails] = useState(0);
   const [shot, setShot] = useState<FaceShot | null>(null);
+  useEffect(() => { const t = setTimeout(() => loadApi().catch(() => null), 1500); return () => clearTimeout(t); }, []); // baixa o reconhecimento em segundo plano
 
   useEffect(() => { const t = setInterval(() => setNow(new Date(Date.now() + offset.current)), 1000); return () => clearInterval(t); }, []);
 
