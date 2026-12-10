@@ -1,7 +1,8 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Maximize, Minimize, Wifi, WifiOff, KeyRound, QrCode } from "lucide-react";
+import { Maximize, Minimize, Wifi, WifiOff, KeyRound, ScanFace } from "lucide-react";
 import { Kiosk } from "./kiosk";
+import { TerminalFace } from "./terminal-face";
 
 const OFFSET = -3 * 3600e3;
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -14,7 +15,7 @@ export function TerminalScreen({ serverNow, name, unit }: { serverNow: string; n
   const [now, setNow] = useState(() => Date.now() + offset.current);
   const [qr, setQr] = useState<Qr | null>(null);
   const [online, setOnline] = useState(true);
-  const [mode, setMode] = useState<"qr" | "pin">("qr");
+  const [mode, setMode] = useState<"face" | "qr" | "pin">("face"); // padrão: reconhecimento facial
   const [full, setFull] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const idle = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -44,10 +45,10 @@ export function TerminalScreen({ serverNow, name, unit }: { serverNow: string; n
     addEventListener("offline", off); addEventListener("online", on); document.addEventListener("fullscreenchange", fs);
     return () => { removeEventListener("offline", off); removeEventListener("online", on); document.removeEventListener("fullscreenchange", fs); };
   }, [refresh]);
-  // Modo PIN volta sozinho para o QR após 90s sem toque
+  // Modo PIN/QR volta sozinho para o rosto após 90s sem toque
   useEffect(() => {
-    if (mode !== "pin") return;
-    const reset = () => { clearTimeout(idle.current); idle.current = setTimeout(() => setMode("qr"), 90000); };
+    if (mode === "face") return;
+    const reset = () => { clearTimeout(idle.current); idle.current = setTimeout(() => setMode("face"), 90000); };
     reset(); addEventListener("pointerdown", reset);
     return () => { clearTimeout(idle.current); removeEventListener("pointerdown", reset); };
   }, [mode]);
@@ -57,10 +58,28 @@ export function TerminalScreen({ serverNow, name, unit }: { serverNow: string; n
   const left = qr ? Math.max(0, qr.exp - now) : 0;
   const stale = !qr || left === 0;
 
+  const clock = (
+    <>
+      <header className="flex items-center justify-between">
+        <img src="/brand/allecomm.png" alt="ALL.ECOMM" width={480} height={283} className="h-12 w-auto" />
+        <div className="flex items-center gap-4 text-[11px] uppercase tracking-[0.24em]">
+          <span className={`flex items-center gap-2 ${online ? "text-lime" : "text-red-300"}`}>{online ? <Wifi className="h-4 w-4" /> : <WifiOff className="h-4 w-4" />}{online ? "Conectado" : "Sem conexão"}</span>
+          <button onClick={toggleFull} aria-label={full ? "Sair da tela cheia" : "Tela cheia"} className="text-white/50 hover:text-cream">{full ? <Minimize className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}</button>
+        </div>
+      </header>
+      <div>
+        <p className="text-[11px] uppercase tracking-[0.32em] text-white/45">{unit ? `${unit} · ` : ""}{name}</p>
+        <p className="mt-6 text-[clamp(5rem,10vw,9rem)] font-extralight leading-none tracking-[-0.05em] tabular-nums">{pad(d.getUTCHours())}:{pad(d.getUTCMinutes())}<span className="text-[0.4em] text-white/30">:{pad(d.getUTCSeconds())}</span></p>
+        <p className="mt-4 text-lg text-white/50 first-letter:uppercase">{WEEK[d.getUTCDay()]}, {d.getUTCDate()} de {MONTH[d.getUTCMonth()]}</p>
+      </div>
+    </>
+  );
+  if (mode === "face") return <TerminalFace clock={clock} onPin={() => setMode("pin")} onQr={() => setMode("qr")} />;
+
   if (mode === "pin") return (
     <div className="relative">
       <Kiosk serverNow={new Date(now).toISOString()} />
-      <button onClick={() => setMode("qr")} className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 border border-white/20 bg-ink/90 px-5 py-3 text-sm text-cream backdrop-blur"><QrCode className="h-4 w-4" />Voltar ao QR Code</button>
+      <button onClick={() => setMode("face")} className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 border border-white/20 bg-ink/90 px-5 py-3 text-sm text-cream backdrop-blur"><ScanFace className="h-4 w-4" />Voltar ao reconhecimento facial</button>
     </div>
   );
 
@@ -95,7 +114,7 @@ export function TerminalScreen({ serverNow, name, unit }: { serverNow: string; n
           <div className="h-[3px] w-full bg-white/10"><div className="brand-line h-full" style={{ width: `${Math.min(100, (left / 30000) * 100)}%` }} /></div>
           <p className="mt-3 text-center text-xs tabular-nums text-white/45">{online ? (stale ? "Gerando novo código…" : `Novo código em ${Math.ceil(left / 1000)}s`) : "Sem conexão — use matrícula e PIN"}</p>
         </div>
-        <button onClick={() => setMode("pin")} className="flex items-center gap-2 border border-white/15 px-6 py-4 text-sm text-white/85 hover:border-teal"><KeyRound className="h-4 w-4" />Sem celular? Registrar com matrícula e PIN</button>
+        <div className="flex flex-wrap justify-center gap-3"><button onClick={() => setMode("face")} className="flex items-center gap-2 border border-white/15 px-6 py-4 text-sm text-white/85 hover:border-teal"><ScanFace className="h-4 w-4" />Reconhecimento facial</button><button onClick={() => setMode("pin")} className="flex items-center gap-2 border border-white/15 px-6 py-4 text-sm text-white/85 hover:border-teal"><KeyRound className="h-4 w-4" />Matrícula e PIN</button></div>
       </section>
     </main>
   );

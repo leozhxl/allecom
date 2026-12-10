@@ -8,7 +8,7 @@ type Point = { x: number; y: number };
 
 // Modelos carregados uma vez por aba (≈7 MB, ficam no cache do navegador)
 let api: Promise<typeof import("@vladmandic/face-api")> | null = null;
-function loadApi() {
+export function loadApi() {
   api ??= import("@vladmandic/face-api").then(async (f) => {
     await Promise.all([f.nets.tinyFaceDetector.loadFromUri("/models"), f.nets.faceLandmark68Net.loadFromUri("/models"), f.nets.faceRecognitionNet.loadFromUri("/models")]);
     return f;
@@ -18,7 +18,7 @@ function loadApi() {
 
 const d = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 /** Abertura do olho (EAR): cai bruscamente quando a pessoa pisca. */
-const ear = (e: Point[]) => (d(e[1]!, e[5]!) + d(e[2]!, e[4]!)) / (2 * d(e[0]!, e[3]!));
+export const ear = (e: Point[]) => (d(e[1]!, e[5]!) + d(e[2]!, e[4]!)) / (2 * d(e[0]!, e[3]!));
 
 /**
  * Câmera frontal + reconhecimento no aparelho. Prova de vida: a pessoa precisa PISCAR.
