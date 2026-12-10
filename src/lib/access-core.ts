@@ -16,14 +16,27 @@ export async function readInvite(token: string) {
 }
 
 /** Login aceita e-mail, celular, CPF ou matrícula: resolve para o e-mail da conta. */
+/** Nome sem acento, minúsculo e com espaços simples: "Lucas  Storer" → "lucas storer". */
+export const normName = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
+
+/** Login aceita NOME (primeiro nome ou completo), e-mail, celular, CPF ou matrícula: resolve para o e-mail da conta. */
 export async function resolveLoginId(id: string) {
   if (id.includes("@")) return id.trim().toLowerCase();
+  const { data } = await supabaseService().from("employees").select("full_name, phone, cpf, registration, users!employees_user_id_fkey(email)").not("user_id", "is", null).eq("active", true);
+  const rows = data ?? [];
+  const email = (r: (typeof rows)[number]) => (r.users as unknown as { email: string } | null)?.email ?? null;
+  const n = normName(id);
+  if (/[a-z]/.test(n)) {
+    const full = rows.filter((r) => normName(r.full_name) === n);
+    if (full.length === 1) return email(full[0]!);
+    const first = rows.filter((r) => normName(r.full_name).split(" ")[0] === n);
+    return first.length === 1 ? email(first[0]!) : null; // nome repetido: precisa digitar o nome completo
+  }
   const d = onlyDigits(id);
   if (d.length < 3) return null;
-  const { data } = await supabaseService().from("employees").select("phone, cpf, registration, users!employees_user_id_fkey(email)").not("user_id", "is", null).eq("active", true);
-  const hit = (data ?? []).filter((r) => {
+  const hit = rows.filter((r) => {
     const ph = onlyDigits(r.phone ?? "");
     return (ph && (ph === d || ph.endsWith(d) && d.length >= 10)) || onlyDigits(r.cpf ?? "") === d || r.registration === id.trim();
   });
-  return hit.length === 1 ? ((hit[0]!.users as unknown as { email: string } | null)?.email ?? null) : null;
+  return hit.length === 1 ? email(hit[0]!) : null;
 }
