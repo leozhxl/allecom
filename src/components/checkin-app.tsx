@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Truck, AlertTriangle, ChevronRight, Fingerprint, LogOut, MapPin, Radio, ReceiptText, Smartphone, WifiOff } from "lucide-react";
+import { Truck, AlertTriangle, ChevronRight, ScanFace, LogOut, MapPin, Radio, ReceiptText, Smartphone, WifiOff } from "lucide-react";
 import { devicePunch, deviceSignOut } from "@/lib/checkin";
 import { computeDay, fmtMin, suggestNext } from "@/lib/engine/journey";
 import type { CheckinRecord } from "@/lib/checkin-data";
 import { PasskeySetup } from "./passkey-setup";
 import { PwaInstall } from "./pwa-install";
+import { FaceCapture, type FaceShot } from "./face-capture";
 
 const LABEL: Record<string, string> = { entrada: "Entrada", inicio_intervalo: "Início do intervalo", fim_intervalo: "Retorno do intervalo", saida: "Saída", extra: "Registro adicional" };
 const INC: Record<string, string> = { localizacao: "fora da área", relogio_dispositivo: "relógio do celular divergente", sequencia: "sequência a revisar" };
@@ -32,6 +33,9 @@ export function CheckinApp(p: Props) {
   const [picker, setPicker] = useState(false);
   const idem = useRef<{ key: string; punch: string } | null>(null);
   const pos = useRef<GeolocationPosition | null>(null);
+  const [cam, setCam] = useState<string | null>(null); // tipo de marcação aguardando o rosto
+  const [fails, setFails] = useState(0);
+  const [shot, setShot] = useState<{ punch: string; face: FaceShot } | null>(null);
 
   useEffect(() => { const t = setInterval(() => setNow(new Date(Date.now() + offset.current)), 1000); return () => clearInterval(t); }, []);
   // Localização obtida antes do toque: o registro não espera o GPS e nunca é bloqueado por ele
@@ -45,7 +49,7 @@ export function CheckinApp(p: Props) {
   const hour = Number(hms(now).slice(0, 2));
   const greet = hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite";
 
-  function register(punch: string) {
+  function register(punch: string, opts: { face?: FaceShot & { force?: boolean }; noFace?: boolean } = {}) {
     setPicker(false);
     // Mesma chave reaproveitada em novas tentativas do mesmo tipo até a confirmação → sem duplicidade
     if (!idem.current || idem.current.punch !== punch) idem.current = { key: crypto.randomUUID(), punch };
@@ -53,9 +57,9 @@ export function CheckinApp(p: Props) {
     start(async () => {
       setError(null);
       try {
-        const r = await devicePunch({ punch: punch as never, idem: idem.current!.key, lat: g?.latitude, lng: g?.longitude, acc: g?.accuracy, clientAt: new Date().toISOString() });
-        if (!r.ok) { if (r.relogin) router.replace("/app/entrar"); setError(r.error); return; }
-        idem.current = null;
+        const r = await devicePunch({ punch: punch as never, idem: idem.current!.key, lat: g?.latitude, lng: g?.longitude, acc: g?.accuracy, clientAt: new Date().toISOString(), face: opts.face, noFace: opts.noFace });
+        if (!r.ok) { if (r.relogin) router.replace("/app/entrar"); if (r.face === "nao_confere") setFails((f) => f + 1); setError(r.error); return; }
+        idem.current = null; setFails(0); setShot(null);
         navigator.vibrate?.([30, 40, 30]);
         setDone({ ...r, punch });
         router.refresh();
@@ -85,12 +89,12 @@ export function CheckinApp(p: Props) {
       {p.qrNotice && !p.presence && <p className="relative mt-6 flex items-start gap-2 border-l-2 border-amber-400 bg-amber-400/10 px-3 py-2 text-xs text-amber-200"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />O QR lido expirou. Você pode registrar normalmente; a marcação só não terá a comprovação de presença no terminal.</p>}
 
       <section className="relative mt-8">
-        <button onClick={() => register(suggested)} disabled={pending} className="group relative flex h-24 w-full items-center justify-between overflow-hidden bg-cream px-7 text-ink transition active:scale-[0.99] disabled:opacity-70">
+        <button onClick={() => setCam(suggested)} disabled={pending} className="group relative flex h-24 w-full items-center justify-between overflow-hidden bg-cream px-7 text-ink transition active:scale-[0.99] disabled:opacity-70">
           <span className="text-left">
             <span className="block text-[10px] uppercase tracking-[0.28em] text-ink/50">{pending ? "Confirmando com o servidor" : `Próxima: ${LABEL[suggested]}`}</span>
             <span className="mt-1 block font-display text-[1.75rem] leading-none">{pending ? "Registrando…" : "Registrar ponto"}</span>
           </span>
-          <span className={`flex h-12 w-12 items-center justify-center rounded-full bg-ink text-cream ${pending ? "animate-pulse" : ""}`}><Fingerprint className="h-6 w-6" strokeWidth={1.4} /></span>
+          <span className={`flex h-12 w-12 items-center justify-center rounded-full bg-ink text-cream ${pending ? "animate-pulse" : ""}`}><ScanFace className="h-6 w-6" strokeWidth={1.4} /></span>
           <span aria-hidden className="brand-line absolute inset-x-0 bottom-0 h-[3px]" />
         </button>
         <a href="/app/extras" className="mt-3 flex h-14 items-center justify-between border border-white/15 px-5 text-sm text-cream hover:border-lime"><span className="flex items-center gap-3"><Truck className="h-4 w-4 text-lime" strokeWidth={1.5} />Lançar carreta ou hora extra</span><ChevronRight className="h-4 w-4 text-white/40" /></a>
@@ -98,10 +102,18 @@ export function CheckinApp(p: Props) {
         <button onClick={() => setPicker((v) => !v)} className="mt-4 text-xs text-white/45 underline-offset-4 hover:underline" aria-expanded={picker}>Registrar outro tipo de marcação</button>
         {picker && (
           <div className="mt-3 grid grid-cols-2 gap-2">
-            {Object.entries(LABEL).filter(([k]) => k !== suggested).map(([k, v]) => <button key={k} onClick={() => register(k)} disabled={pending} className="border border-white/15 px-3 py-3 text-left text-sm text-white/85 hover:border-teal">{v}</button>)}
+            {Object.entries(LABEL).filter(([k]) => k !== suggested).map(([k, v]) => <button key={k} onClick={() => { setPicker(false); setCam(k); }} disabled={pending} className="border border-white/15 px-3 py-3 text-left text-sm text-white/85 hover:border-teal">{v}</button>)}
           </div>
         )}
         {error && <p role="alert" className="mt-4 flex items-start gap-2 border-l-2 border-red-400 bg-red-500/10 px-3 py-2 text-sm text-red-200"><WifiOff className="mt-0.5 h-4 w-4 shrink-0" />{error}</p>}
+        {error && fails > 0 && shot && (
+          <div className="mt-3 flex flex-wrap gap-2 text-sm">
+            <button onClick={() => setCam(shot.punch)} className="border border-white/15 px-4 py-2.5 text-white/85">Tentar de novo</button>
+            {fails >= 2 && <button onClick={() => register(shot.punch, { face: { ...shot.face, force: true } })} className="border border-amber-300/40 px-4 py-2.5 text-amber-200">Registrar mesmo assim (vai para conferência)</button>}
+          </div>
+        )}
+        <button onClick={() => register(suggested, { noFace: true })} disabled={pending} className="mt-4 block text-xs text-white/30 underline-offset-4 hover:underline">Câmera não funciona? Registrar sem reconhecimento</button>
+        {cam && <FaceCapture mode="punch" title={`Registrar ${LABEL[cam]!.toLowerCase()}`} onCancel={() => setCam(null)} onDone={(r) => { const f = r as FaceShot; const k = cam; setCam(null); setShot({ punch: k, face: f }); register(k, { face: f }); }} />}
       </section>
 
       <dl className="relative mt-10 grid grid-cols-2 border-y border-white/10">

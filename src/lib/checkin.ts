@@ -6,6 +6,7 @@ import QRCode from "qrcode";
 import { requireUser, supabaseService } from "./supabase/server";
 import { isValidCpf } from "./validation";
 import { deviceLabel, newToken, onlyDigits, reqMeta, secureCookie, securityAudit, sha } from "./secure";
+import { faceInput, gateFace, logPunchFace } from "./face";
 import { DEVICE_COOKIE, PRESENCE_COOKIE, notifyEmployee, readDeviceSession, readPresence, revokeDeviceCascade, rotateIfNeeded, startDeviceSession } from "./device-session";
 
 const PAIRING_COOKIE = "allecom_pairing";
@@ -132,8 +133,10 @@ const punchSchema = z.object({
   lng: z.number().min(-180).max(180).optional(),
   acc: z.number().nonnegative().optional(),
   clientAt: z.string().datetime().optional(),
+  face: faceInput.optional(),
+  noFace: z.boolean().optional(),
 });
-export type DevicePunchResult = { ok: true; id: string; nsr: number; at: string; hash: string; duplicate: boolean; terminal: string | null } | { ok: false; error: string; relogin?: boolean };
+export type DevicePunchResult = { ok: true; id: string; nsr: number; at: string; hash: string; duplicate: boolean; terminal: string | null; face: string } | { ok: false; error: string; relogin?: boolean; face?: "obrigatorio" | "nao_confere" };
 
 export async function devicePunch(input: z.infer<typeof punchSchema>): Promise<DevicePunchResult> {
   const p = punchSchema.safeParse(input);
@@ -142,6 +145,8 @@ export async function devicePunch(input: z.infer<typeof punchSchema>): Promise<D
   if (!ctx) return { ok: false, error: "Sessão do aparelho expirada. Entre novamente.", relogin: true };
   const presence = await readPresence(ctx.session.id);
   const d = p.data;
+  const gate = await gateFace(ctx.svc, ctx.employee.id, d.face, d.noFace);
+  if (!gate.allow) return { ok: false, error: gate.error, face: gate.face };
   // Horário oficial = now() do banco. clientAt é só para sinalizar relógio do celular divergente.
   const { data, error } = await ctx.svc.rpc("register_punch", {
     p_punch: d.punch, p_origin: "mobile", p_idem: d.idem, p_employee: ctx.employee.id, p_device: ctx.device.id,
@@ -150,9 +155,10 @@ export async function devicePunch(input: z.infer<typeof punchSchema>): Promise<D
   }).single<{ record_id: string; nsr: number; recorded_at: string; receipt_hash: string; duplicate: boolean }>();
   if (error || !data) return fail("Registro NÃO confirmado. Toque novamente — a mesma tentativa não será duplicada.");
   if (presence) (await cookies()).delete({ name: PRESENCE_COOKIE, path: "/" });
+  if (!data.duplicate) await logPunchFace(ctx.svc, { companyId: ctx.employee.company_id, employeeId: ctx.employee.id, recordId: data.record_id, deviceId: ctx.device.id }, d.face, gate.result).catch(() => null);
   await rotateIfNeeded(ctx);
   revalidatePath("/app");
-  return { ok: true, id: data.record_id, nsr: data.nsr, at: data.recorded_at, hash: data.receipt_hash, duplicate: data.duplicate, terminal: presence?.termName ?? null };
+  return { ok: true, id: data.record_id, nsr: data.nsr, at: data.recorded_at, hash: data.receipt_hash, duplicate: data.duplicate, terminal: presence?.termName ?? null, face: gate.result.status };
 }
 
 export async function deviceSignOut() {

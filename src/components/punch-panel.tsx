@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { CheckCircle2, Clock, Fingerprint, MapPin, WifiOff } from "lucide-react";
+import { CheckCircle2, Clock, MapPin, ScanFace, WifiOff } from "lucide-react";
 import { registerPunch } from "@/lib/actions";
+import { FaceCapture, type FaceShot } from "./face-capture";
 import { computeDay, fmtMin, suggestNext } from "@/lib/engine/journey";
 
 type Rec = { id: string; nsr: number; recorded_at: string; punch: string; location_flag: string | null; time_receipts: { hash: string } | null };
@@ -16,6 +17,9 @@ export function PunchPanel({ name, serverNow, records, expectedMinutes }: { name
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [choice, setChoice] = useState<string | null>(null);
   const idem = useRef<string | null>(null);
+  const [cam, setCam] = useState(false);
+  const [fails, setFails] = useState(0);
+  const [shot, setShot] = useState<FaceShot | null>(null);
 
   useEffect(() => { const t = setInterval(() => setNow(new Date(Date.now() + offset.current)), 1000); return () => clearInterval(t); }, []);
 
@@ -29,18 +33,22 @@ export function PunchPanel({ name, serverNow, records, expectedMinutes }: { name
     return new Promise((res) => navigator.geolocation.getCurrentPosition(res, () => res(null), { timeout: 5000, maximumAge: 60000 }));
   }
 
-  function submit() {
+  function submit(opts: { face?: FaceShot & { force?: boolean }; noFace?: boolean }) {
     // Mesma chave reaproveitada em novas tentativas até a confirmação → sem duplicidade
     idem.current ??= crypto.randomUUID();
     start(async () => {
       setMsg(null);
       const pos = await position(); // opcional; nunca bloqueia
       try {
-        const r = await registerPunch({ punch: punch as never, idem: idem.current!, lat: pos?.coords.latitude, lng: pos?.coords.longitude, acc: pos?.coords.accuracy });
+        const r = await registerPunch({ punch: punch as never, idem: idem.current!, lat: pos?.coords.latitude, lng: pos?.coords.longitude, acc: pos?.coords.accuracy, face: opts.face, noFace: opts.noFace });
         if (r.ok) {
-          idem.current = null; setChoice(null);
-          setMsg({ ok: true, text: `${LABEL[punch]} registrada às ${new Date(r.at).toLocaleTimeString("pt-BR")} · NSR ${r.nsr} · comprovante ${r.hash.slice(0, 12)}…` });
-        } else setMsg({ ok: false, text: r.error });
+          idem.current = null; setChoice(null); setFails(0); setShot(null);
+          const extra = r.face === "ok" ? " · rosto confirmado" : r.face === "nao_confere" || r.face === "sem_rosto" ? " · enviado para conferência do RH" : "";
+          setMsg({ ok: true, text: `${LABEL[punch]} registrada às ${new Date(r.at).toLocaleTimeString("pt-BR")} · NSR ${r.nsr}${extra}` });
+        } else {
+          if (r.face === "nao_confere") setFails((f) => f + 1);
+          setMsg({ ok: false, text: r.error });
+        }
       } catch {
         setMsg({ ok: false, text: "Sem conexão. O ponto NÃO foi confirmado. Toque novamente quando a internet voltar." });
       }
@@ -80,8 +88,15 @@ export function PunchPanel({ name, serverNow, records, expectedMinutes }: { name
               </button>
             ))}
           </div>
-          <button onClick={submit} disabled={pending} className="flex h-16 w-full items-center justify-center gap-2.5 rounded-xl bg-gradient-to-r from-teal to-brand text-base font-semibold text-white shadow-[0_10px_40px_-10px_rgba(43,68,201,0.7)] transition active:scale-[0.99] disabled:opacity-70"><Fingerprint size={22} />{pending ? "Confirmando com o servidor…" : (SHORT[punch] ? `Registrar ${LABEL[punch]!.toLowerCase()}` : "Registrar ponto")}</button>
+          <button onClick={() => setCam(true)} disabled={pending} className="flex h-16 w-full items-center justify-center gap-2.5 rounded-xl bg-gradient-to-r from-teal to-brand text-base font-semibold text-white shadow-[0_10px_40px_-10px_rgba(43,68,201,0.7)] transition active:scale-[0.99] disabled:opacity-70"><ScanFace size={22} />{pending ? "Confirmando com o servidor…" : (SHORT[punch] ? `Registrar ${LABEL[punch]!.toLowerCase()}` : "Registrar ponto")}</button>
           {msg && <p role="status" className={`flex items-start gap-2 rounded-xl px-4 py-3 text-sm ${msg.ok ? "bg-emerald-500/10 text-emerald-300" : "bg-red-500/10 text-red-300"}`}>{msg.ok ? <CheckCircle2 size={16} className="mt-0.5 shrink-0" /> : <WifiOff size={16} className="mt-0.5 shrink-0" />}{msg.text}</p>}
+          {!msg?.ok && fails > 0 && (
+            <div className="flex flex-wrap gap-2 text-sm">
+              <button onClick={() => setCam(true)} className="rounded-lg border border-white/15 px-4 py-2 text-white/85">Tentar de novo</button>
+              {fails >= 2 && shot && <button onClick={() => submit({ face: { ...shot, force: true } })} className="rounded-lg border border-amber-300/40 px-4 py-2 text-amber-200">Registrar mesmo assim (vai para conferência)</button>}
+            </div>
+          )}
+          <button onClick={() => submit({ noFace: true })} disabled={pending} className="text-xs text-white/35 underline-offset-4 hover:underline">Câmera não funciona? Registrar sem reconhecimento</button>
         </section>
 
         </div>
@@ -107,6 +122,7 @@ export function PunchPanel({ name, serverNow, records, expectedMinutes }: { name
           )}
         </section>
       </div>
+      {cam && <FaceCapture mode="punch" title={`Registrar ${LABEL[punch]!.toLowerCase()}`} onCancel={() => setCam(false)} onDone={(r) => { const f = r as FaceShot; setCam(false); setShot(f); submit({ face: f }); }} />}
       <p className="text-xs text-slate-500">Bata só 4 vezes: entrada, saída para o almoço (11:30), volta (13:00) e saída. As pausas de 15 minutos da manhã e da tarde <b>não precisam ser registradas</b> e contam como hora trabalhada. O horário registrado é sempre o do servidor. Esqueceu de bater? Use <a href="/solicitacoes" className="text-brand underline">Solicitar ajuste</a>.</p>
     </div>
   );

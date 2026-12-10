@@ -21,4 +21,4 @@ export async function middleware(req: NextRequest) {
   return res;
 }
 
-export const config = { matcher: ["/((?!_next|favicon|manifest|icons|brand|icon\\.svg|sw\\.js|offline\\.html|manifest\\.webmanifest|api/cron).*)"] };
+export const config = { matcher: ["/((?!_next|favicon|manifest|icons|brand|models|icon\\.svg|sw\\.js|offline\\.html|manifest\\.webmanifest|api/cron).*)"] };

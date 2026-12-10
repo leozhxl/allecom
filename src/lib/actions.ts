@@ -4,7 +4,8 @@ import { activateOnLogin } from "./device-session";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireUser, supabaseServer } from "./supabase/server";
+import { requireUser, supabaseServer, supabaseService } from "./supabase/server";
+import { faceInput, gateFace, logPunchFace } from "./face";
 
 const punchSchema = z.object({
   punch: z.enum(["entrada", "inicio_intervalo", "fim_intervalo", "saida", "extra"]),
@@ -12,9 +13,11 @@ const punchSchema = z.object({
   lat: z.number().min(-90).max(90).optional(),
   lng: z.number().min(-180).max(180).optional(),
   acc: z.number().nonnegative().optional(),
+  face: faceInput.optional(),
+  noFace: z.boolean().optional(),
 });
 
-export type PunchResult = { ok: true; nsr: number; at: string; hash: string; duplicate: boolean } | { ok: false; error: string };
+export type PunchResult = { ok: true; nsr: number; at: string; hash: string; duplicate: boolean; face: string } | { ok: false; error: string; face?: "obrigatorio" | "nao_confere" };
 
 export async function registerPunch(input: z.infer<typeof punchSchema>): Promise<PunchResult> {
   const parsed = punchSchema.safeParse(input);
@@ -22,11 +25,17 @@ export async function registerPunch(input: z.infer<typeof punchSchema>): Promise
   const ctx = await requireUser();
   if (!ctx) return { ok: false, error: "Sua sessão expirou. Entre novamente." };
   const d = parsed.data;
+  const svc = supabaseService();
+  const { data: emp } = await ctx.sb.from("employees").select("id, company_id").eq("user_id", ctx.profile.id).maybeSingle();
+  if (!emp) return { ok: false, error: "Sua conta não está ligada a um cadastro de funcionário." };
+  const gate = await gateFace(svc, emp.id, d.face, d.noFace);
+  if (!gate.allow) return { ok: false, error: gate.error, face: gate.face };
   // Horário é definido pelo banco (now()); o cliente não envia data/hora.
-  const { data, error } = await ctx.sb.rpc("register_punch", { p_punch: d.punch, p_origin: "web", p_idem: d.idem, p_lat: d.lat ?? null, p_lng: d.lng ?? null, p_acc: d.acc ?? null }).single<{ nsr: number; recorded_at: string; receipt_hash: string; duplicate: boolean }>();
+  const { data, error } = await ctx.sb.rpc("register_punch", { p_punch: d.punch, p_origin: "web", p_idem: d.idem, p_lat: d.lat ?? null, p_lng: d.lng ?? null, p_acc: d.acc ?? null }).single<{ record_id: string; nsr: number; recorded_at: string; receipt_hash: string; duplicate: boolean }>();
   if (error || !data) return { ok: false, error: "Não foi possível confirmar o registro. Tente novamente — a mesma tentativa não será duplicada." };
+  if (!data.duplicate) await logPunchFace(svc, { companyId: emp.company_id, employeeId: emp.id, recordId: data.record_id, actor: ctx.profile.id }, d.face, gate.result).catch(() => null);
   revalidatePath("/ponto");
-  return { ok: true, nsr: data.nsr, at: data.recorded_at, hash: data.receipt_hash, duplicate: data.duplicate };
+  return { ok: true, nsr: data.nsr, at: data.recorded_at, hash: data.receipt_hash, duplicate: data.duplicate, face: gate.result.status };
 }
 
 const loginSchema = z.object({ email: z.string().trim().min(3, "Informe seu e-mail ou celular."), password: z.string().min(6, "A senha tem ao menos 6 caracteres.") });

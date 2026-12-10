@@ -1,13 +1,14 @@
 import { requireUser } from "@/lib/supabase/server";
 import { LiveFeed } from "@/components/live-feed";
 import { TodayBoard } from "@/components/today-board";
+import { FaceReview } from "@/components/face-review";
 import { WeeklyChart } from "@/components/weekly-chart";
 import { CheckCircle2, Circle } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
 export default async function Dashboard() {
-  const { sb } = (await requireUser())!;
+  const { sb, profile } = (await requireUser())!;
   const since = new Date(Date.now() - 7 * 86400_000);
 
   // Meia-noite de hoje no horário de São Paulo (UTC−3), independente do fuso do servidor
@@ -79,6 +80,7 @@ export default async function Dashboard() {
         </section>
       )}
       <TodayBoard employees={(team.data ?? []).map((e) => ({ id: e.id, name: e.full_name, job: e.job_title }))} initial={todayRecs.data ?? []} />
+      {["superadmin", "rh"].includes(profile.role) && <FaceReview companyId={profile.company_id} />}
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-6">
         {kpis.map((k) => <div key={k.label} className="card"><p className="muted text-xs">{k.label}</p><p className={`mt-1 text-3xl font-semibold tabular-nums ${k.tone ?? ""}`}>{k.value}</p></div>)}
       </section>
